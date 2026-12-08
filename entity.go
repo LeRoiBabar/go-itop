@@ -144,8 +144,15 @@ func (id ID) MarshalJSON() ([]byte, error) {
 // Key identifies one or more iTop objects for core/get, core/update, core/delete,
 // core/apply_stimulus, and core/get_related.
 type Key struct {
-	raw json.RawMessage
-	err error
+	raw   json.RawMessage
+	err   error
+	isAll bool
+}
+
+// All selects all objects of the target entity class (equivalent to "SELECT <Class>").
+// For safety, All is only supported on Get operations.
+func All() Key {
+	return Key{isAll: true}
 }
 
 // ByID selects a single iTop object by its numeric primary key.
@@ -186,13 +193,16 @@ func ByFilter[P any](filter P) Key {
 
 // IsZero reports whether the Key has not been initialized.
 func (k Key) IsZero() bool {
-	return len(k.raw) == 0 && k.err == nil
+	return len(k.raw) == 0 && k.err == nil && !k.isAll
 }
 
 // MarshalJSON validates and encodes the Key into its iTop JSON representation.
 func (k Key) MarshalJSON() ([]byte, error) {
 	if k.err != nil {
 		return nil, k.err
+	}
+	if k.isAll {
+		return nil, errors.New("itop: All() key must be resolved via Get or GetAll")
 	}
 	if len(k.raw) == 0 {
 		return nil, errors.New("itop: key must not be empty")

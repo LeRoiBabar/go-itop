@@ -88,7 +88,18 @@ func resolveOutputFields[T Entity](explicit string, useStruct bool) string {
 	return explicit
 }
 
+func validateNonGetKey(key Key) error {
+	if key.IsZero() {
+		return errors.New("itop: key must not be empty")
+	}
+	if key.isAll {
+		return errors.New("itop: All() key is only supported on Get; use ByOQL for bulk writes or deletes")
+	}
+	return nil
+}
+
 // Get executes core/get to retrieve iTop objects of type T matching key.
+// Use All() or GetAll to retrieve all objects of type T without filtering.
 func (c *Client) Get[T Entity](ctx context.Context, key Key, opts ...GetOption) ([]Object[T], error) {
 	cls, err := classNameOf[T]()
 	if err != nil {
@@ -96,6 +107,9 @@ func (c *Client) Get[T Entity](ctx context.Context, key Key, opts ...GetOption) 
 	}
 	if key.IsZero() {
 		return nil, errors.New("itop: key must not be empty")
+	}
+	if key.isAll {
+		key = ByOQL("SELECT " + cls)
 	}
 
 	var cfg getConfig
@@ -129,6 +143,12 @@ func (c *Client) Get[T Entity](ctx context.Context, key Key, opts ...GetOption) 
 		return nil, err
 	}
 	return decodeObjects[T]("core/get", rawResp)
+}
+
+// GetAll executes core/get without a filter ("SELECT <Class>") to retrieve all
+// objects of type T (subject to optional pagination via WithPagination).
+func (c *Client) GetAll[T Entity](ctx context.Context, opts ...GetOption) ([]Object[T], error) {
+	return c.Get[T](ctx, All(), opts...)
 }
 
 // GetOne executes core/get and returns the single matching object of type T.
@@ -181,8 +201,8 @@ func (c *Client) Update[T Entity, P any](ctx context.Context, key Key, patch P, 
 	if err != nil {
 		return nil, err
 	}
-	if key.IsZero() {
-		return nil, errors.New("itop: key must not be empty")
+	if err := validateNonGetKey(key); err != nil {
+		return nil, err
 	}
 
 	rawFields, err := marshalOptionalFields(patch)
@@ -224,8 +244,8 @@ func (c *Client) Delete[T Entity](ctx context.Context, key Key, opts ...DeleteOp
 	if err != nil {
 		return nil, err
 	}
-	if key.IsZero() {
-		return nil, errors.New("itop: key must not be empty")
+	if err := validateNonGetKey(key); err != nil {
+		return nil, err
 	}
 
 	var cfg deleteConfig
@@ -279,8 +299,8 @@ func (c *Client) ApplyStimulus[T Entity, P any](ctx context.Context, key Key, st
 	if err != nil {
 		return nil, err
 	}
-	if key.IsZero() {
-		return nil, errors.New("itop: key must not be empty")
+	if err := validateNonGetKey(key); err != nil {
+		return nil, err
 	}
 	if stimulus == "" {
 		return nil, errors.New("itop: stimulus must not be empty")
@@ -328,8 +348,8 @@ func (c *Client) GetRelated[Source Entity, Target Entity](ctx context.Context, k
 	if err != nil {
 		return nil, err
 	}
-	if key.IsZero() {
-		return nil, errors.New("itop: key must not be empty")
+	if err := validateNonGetKey(key); err != nil {
+		return nil, err
 	}
 	if relation == "" {
 		return nil, errors.New("itop: relation must not be empty")

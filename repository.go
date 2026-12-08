@@ -24,6 +24,11 @@ func (r *Repository[T]) Get(ctx context.Context, key Key, opts ...GetOption) ([]
 	return r.client.Get[T](ctx, key, opts...)
 }
 
+// GetAll retrieves all objects of type T without a filter ("SELECT <Class>").
+func (r *Repository[T]) GetAll(ctx context.Context, opts ...GetOption) ([]Object[T], error) {
+	return r.client.GetAll[T](ctx, opts...)
+}
+
 // GetOne retrieves the single object of type T matching key.
 func (r *Repository[T]) GetOne(ctx context.Context, key Key, opts ...GetOption) (*Object[T], error) {
 	return r.client.GetOne[T](ctx, key, opts...)
