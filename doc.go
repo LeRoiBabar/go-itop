@@ -3,7 +3,7 @@
 //
 // The recommended entry point is [Repository] (created via [NewRepository] or
 // pre-bundled in the github.com/LeRoiBabar/go-itop/standard package), which
-// exposes entity-scoped CRUD, typed [Patch] updates, lifecycle transitions,
+// exposes entity-scoped CRUD, typed patch updates, lifecycle transitions,
 // and relation traversal without hardcoded field name typos.
 //
 // Basic usage with standard repositories:

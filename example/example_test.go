@@ -98,15 +98,15 @@ func ExampleRepository_Update() {
 		panic(err)
 	}
 
-	tickets := itop.NewRepository[UserRequest](client)
-	patch := tickets.NewPatch().
-		Set(UserRequestFields.Title, "VPN unreachable (P1)").
-		SetNull(UserRequestFields.AgentID)
+	type UserRequestPatch struct {
+		Title *string `json:"title,omitempty"`
+	}
 
+	tickets := itop.NewRepository[UserRequest](client)
 	updated, err := tickets.Update(
 		context.Background(),
 		itop.ByID(15),
-		patch,
+		UserRequestPatch{Title: itop.Ptr("VPN unreachable (P1)")},
 		itop.WithComment("Escalated by alert"),
 	)
 	if err != nil {

@@ -180,12 +180,11 @@ func TestRepositories_StandardClassNamesAndWorkflow(t *testing.T) {
 		t.Fatalf("unexpected tickets: %+v", tickets)
 	}
 
-	patch := std.UserRequests.NewPatch().Set(standard.UserRequestFields.AgentID, 42)
 	assigned, err := std.UserRequests.ApplyStimulus(
 		ctx,
 		itop.ByID(15),
 		standard.StimulusAssign,
-		patch,
+		standard.UserRequestPatch{AgentID: itop.Ptr[itop.Int](42)},
 		itop.WithStructFields(),
 	)
 	if err != nil {

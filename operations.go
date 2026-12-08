@@ -195,7 +195,7 @@ func (c *Client) Create[T Entity](ctx context.Context, entity T, opts ...WriteOp
 }
 
 // Update executes core/update to modify fields on iTop objects of type T matching key.
-// The patch parameter P may be a typed patch struct with pointer fields, *itop.Patch[T], or *itop.Fields.
+// The patch parameter P may be a generated/typed patch struct with pointer fields or *itop.Fields.
 func (c *Client) Update[T Entity, P any](ctx context.Context, key Key, patch P, opts ...WriteOption) ([]Object[T], error) {
 	cls, err := classNameOf[T]()
 	if err != nil {

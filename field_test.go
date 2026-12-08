@@ -73,7 +73,7 @@ func TestWithSelectedFields_CompileTimeCheckedSelection(t *testing.T) {
 	}
 }
 
-func TestPatch_TypedFieldUpdatesAndNulls(t *testing.T) {
+func TestRepository_UpdateWithFieldsNull(t *testing.T) {
 	t.Parallel()
 
 	client := newTestServerClient(t, func(t *testing.T, payload map[string]json.RawMessage) string {
@@ -97,11 +97,11 @@ func TestPatch_TypedFieldUpdatesAndNulls(t *testing.T) {
 	})
 
 	repo := itop.NewRepository[structFieldsTicket](client)
-	patch := repo.NewPatch().
-		Set(structFieldsTicketMeta.Title, "New title").
-		SetNull(structFieldsTicketMeta.OrgID)
+	fields := itop.NewFields().
+		SetString(structFieldsTicketMeta.Title.Name(), "New title").
+		SetNull(structFieldsTicketMeta.OrgID.Name())
 
-	updated, err := repo.Update(context.Background(), itop.ByID(1), patch)
+	updated, err := repo.Update(context.Background(), itop.ByID(1), fields)
 	if err != nil {
 		t.Fatalf("Update() error: %v", err)
 	}
