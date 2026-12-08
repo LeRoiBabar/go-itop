@@ -1,4 +1,4 @@
-package itop_test
+package main_test
 
 import (
 	"context"
@@ -21,12 +21,19 @@ type UserRequest struct {
 
 func (UserRequest) ClassName() string { return "UserRequest" }
 
-type UserRequestPatch struct {
-	Title   *string `json:"title,omitempty"`
-	AgentID *int    `json:"agent_id,omitempty"`
+var UserRequestFields = struct {
+	Ref     itop.Field[UserRequest, string]
+	Title   itop.Field[UserRequest, string]
+	Status  itop.Field[UserRequest, string]
+	AgentID itop.Field[UserRequest, int]
+}{
+	Ref:     itop.NewField[UserRequest, string]("ref"),
+	Title:   itop.NewField[UserRequest, string]("title"),
+	Status:  itop.NewField[UserRequest, string]("status"),
+	AgentID: itop.NewField[UserRequest, int]("agent_id"),
 }
 
-func ExampleClient_Get() {
+func ExampleRepository() {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{
@@ -49,21 +56,26 @@ func ExampleClient_Get() {
 		panic(err)
 	}
 
-	tickets, err := client.Get[UserRequest](
+	tickets := itop.NewRepository[UserRequest](client)
+	found, err := tickets.Get(
 		context.Background(),
 		itop.ByOQL("SELECT UserRequest WHERE status = 'new'"),
-		itop.WithOutputFields("ref", "title", "status"),
+		itop.WithSelectedFields(
+			UserRequestFields.Ref,
+			UserRequestFields.Title,
+			UserRequestFields.Status,
+		),
 		itop.WithPagination(1, 25),
 	)
 	if err != nil {
 		panic(err)
 	}
 
-	fmt.Printf("%s: %s (%s)\n", tickets[0].Fields.Ref, tickets[0].Fields.Title, tickets[0].Fields.Status)
+	fmt.Printf("%s: %s (%s)\n", found[0].Fields.Ref, found[0].Fields.Title, found[0].Fields.Status)
 	// Output: R-000015: VPN unreachable (new)
 }
 
-func ExampleRepository() {
+func ExampleRepository_Update() {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{
@@ -87,10 +99,14 @@ func ExampleRepository() {
 	}
 
 	tickets := itop.NewRepository[UserRequest](client)
+	patch := tickets.NewPatch().
+		Set(UserRequestFields.Title, "VPN unreachable (P1)").
+		SetNull(UserRequestFields.AgentID)
+
 	updated, err := tickets.Update(
 		context.Background(),
 		itop.ByID(15),
-		UserRequestPatch{Title: itop.Ptr("VPN unreachable (P1)")},
+		patch,
 		itop.WithComment("Escalated by alert"),
 	)
 	if err != nil {
@@ -113,7 +129,8 @@ func ExampleAPIError() {
 		panic(err)
 	}
 
-	_, err = client.GetOne[UserRequest](context.Background(), itop.ByID(1))
+	tickets := itop.NewRepository[UserRequest](client)
+	_, err = tickets.GetOne(context.Background(), itop.ByID(1))
 	fmt.Println(errors.Is(err, itop.ErrUnauthorized))
 	// Output: true
 }
