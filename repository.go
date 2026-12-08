@@ -14,6 +14,11 @@ func NewRepository[T Entity](client *Client) *Repository[T] {
 	return &Repository[T]{client: client}
 }
 
+// NewPatch creates a strongly-typed Patch builder bound to entity T.
+func (r *Repository[T]) NewPatch() *Patch[T] {
+	return NewPatch[T]()
+}
+
 // Get retrieves all objects of type T matching key.
 func (r *Repository[T]) Get(ctx context.Context, key Key, opts ...GetOption) ([]Object[T], error) {
 	return r.client.Get[T](ctx, key, opts...)

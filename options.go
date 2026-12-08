@@ -105,15 +105,17 @@ type GetRelatedOption interface {
 }
 
 type getConfig struct {
-	outputFields string
-	limit        int
-	page         int
-	err          error
+	outputFields    string
+	useStructFields bool
+	limit           int
+	page            int
+	err             error
 }
 
 type writeConfig struct {
-	comment      string
-	outputFields string
+	comment         string
+	outputFields    string
+	useStructFields bool
 }
 
 type deleteConfig struct {
@@ -122,20 +124,32 @@ type deleteConfig struct {
 }
 
 type relatedConfig struct {
-	depth        int
-	direction    string
-	redundancy   *bool
-	outputFields string
-	err          error
+	depth           int
+	direction       string
+	redundancy      *bool
+	outputFields    string
+	useStructFields bool
+	err             error
 }
 
 type outputFieldsOpt struct {
 	value string
 }
 
-func (o outputFieldsOpt) applyGet(c *getConfig)         { c.outputFields = o.value }
-func (o outputFieldsOpt) applyWrite(c *writeConfig)     { c.outputFields = o.value }
-func (o outputFieldsOpt) applyRelated(c *relatedConfig) { c.outputFields = o.value }
+func (o outputFieldsOpt) applyGet(c *getConfig) {
+	c.outputFields = o.value
+	c.useStructFields = false
+}
+
+func (o outputFieldsOpt) applyWrite(c *writeConfig) {
+	c.outputFields = o.value
+	c.useStructFields = false
+}
+
+func (o outputFieldsOpt) applyRelated(c *relatedConfig) {
+	c.outputFields = o.value
+	c.useStructFields = false
+}
 
 // WithOutputFields specifies which object fields iTop should return
 // (e.g., "ref", "title" or "*" or "*+").
@@ -147,6 +161,43 @@ func WithOutputFields(fields ...string) outputFieldsOpt {
 		}
 	}
 	return outputFieldsOpt{value: strings.Join(cleaned, ", ")}
+}
+
+// WithSelectedFields specifies which object fields iTop should return using
+// compile-time checked [EntityField] descriptors instead of raw strings.
+func WithSelectedFields[T Entity](fields ...EntityField[T]) outputFieldsOpt {
+	names := make([]string, 0, len(fields))
+	for _, f := range fields {
+		if f != nil {
+			if trimmed := strings.TrimSpace(f.Name()); trimmed != "" {
+				names = append(names, trimmed)
+			}
+		}
+	}
+	return outputFieldsOpt{value: strings.Join(names, ", ")}
+}
+
+type structFieldsOpt struct{}
+
+func (structFieldsOpt) applyGet(c *getConfig) {
+	c.outputFields = ""
+	c.useStructFields = true
+}
+
+func (structFieldsOpt) applyWrite(c *writeConfig) {
+	c.outputFields = ""
+	c.useStructFields = true
+}
+
+func (structFieldsOpt) applyRelated(c *relatedConfig) {
+	c.outputFields = ""
+	c.useStructFields = true
+}
+
+// WithStructFields derives output_fields automatically from the json tags of the
+// target Entity struct, eliminating hardcoded field strings.
+func WithStructFields() structFieldsOpt {
+	return structFieldsOpt{}
 }
 
 type paginationOpt struct {

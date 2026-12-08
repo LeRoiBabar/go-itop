@@ -81,6 +81,13 @@ func marshalOptionalFields[P any](patch P) (json.RawMessage, error) {
 	return json.RawMessage(trimmed), nil
 }
 
+func resolveOutputFields[T Entity](explicit string, useStruct bool) string {
+	if useStruct {
+		return structOutputFields[T]()
+	}
+	return explicit
+}
+
 // Get executes core/get to retrieve iTop objects of type T matching key.
 func (c *Client) Get[T Entity](ctx context.Context, key Key, opts ...GetOption) ([]Object[T], error) {
 	cls, err := classNameOf[T]()
@@ -112,7 +119,7 @@ func (c *Client) Get[T Entity](ctx context.Context, key Key, opts ...GetOption) 
 		Operation:    "core/get",
 		Class:        cls,
 		Key:          key,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[T](cfg.outputFields, cfg.useStructFields),
 		Limit:        cfg.limit,
 		Page:         cfg.page,
 	}
@@ -152,7 +159,7 @@ func (c *Client) Create[T Entity](ctx context.Context, entity T, opts ...WriteOp
 		Operation:    "core/create",
 		Comment:      cfg.comment,
 		Class:        cls,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[T](cfg.outputFields, cfg.useStructFields),
 		Fields:       entity,
 	}
 
@@ -168,7 +175,7 @@ func (c *Client) Create[T Entity](ctx context.Context, entity T, opts ...WriteOp
 }
 
 // Update executes core/update to modify fields on iTop objects of type T matching key.
-// The patch parameter P may be a typed patch struct with pointer fields or *itop.Fields.
+// The patch parameter P may be a typed patch struct with pointer fields, *itop.Patch[T], or *itop.Fields.
 func (c *Client) Update[T Entity, P any](ctx context.Context, key Key, patch P, opts ...WriteOption) ([]Object[T], error) {
 	cls, err := classNameOf[T]()
 	if err != nil {
@@ -199,7 +206,7 @@ func (c *Client) Update[T Entity, P any](ctx context.Context, key Key, patch P, 
 		Comment:      cfg.comment,
 		Class:        cls,
 		Key:          key,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[T](cfg.outputFields, cfg.useStructFields),
 		Fields:       rawFields,
 	}
 
@@ -299,7 +306,7 @@ func (c *Client) ApplyStimulus[T Entity, P any](ctx context.Context, key Key, st
 		Class:        cls,
 		Key:          key,
 		Stimulus:     stimulus,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[T](cfg.outputFields, cfg.useStructFields),
 		Fields:       rawFields,
 	}
 
@@ -355,7 +362,7 @@ func (c *Client) GetRelated[Source Entity, Target Entity](ctx context.Context, k
 		Depth:        cfg.depth,
 		Direction:    cfg.direction,
 		Redundancy:   cfg.redundancy,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[Target](cfg.outputFields, cfg.useStructFields),
 	}
 
 	rawResp, err := c.execute(ctx, "core/get_related", req)
