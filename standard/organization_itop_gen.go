@@ -8,13 +8,13 @@ import (
 
 // OrganizationPatch defines optional pointer fields for partial Organization updates.
 type OrganizationPatch struct {
-	Name            *string `json:"name,omitempty"`
-	Code            *string `json:"code,omitempty"`
-	Status          *string `json:"status,omitempty"`
-	ParentID        *int    `json:"parent_id,omitempty"`
-	ParentName      *string `json:"parent_name,omitempty"`
-	DeliveryModelID *int    `json:"deliverymodel_id,omitempty"`
-	FriendlyName    *string `json:"friendlyname,omitempty"`
+	Name            *string   `json:"name,omitempty"`
+	Code            *string   `json:"code,omitempty"`
+	Status          *string   `json:"status,omitempty"`
+	ParentID        *itop.Int `json:"parent_id,omitempty"`
+	ParentName      *string   `json:"parent_name,omitempty"`
+	DeliveryModelID *itop.Int `json:"deliverymodel_id,omitempty"`
+	FriendlyName    *string   `json:"friendlyname,omitempty"`
 }
 
 // OrganizationFields provides compile-time checked field descriptors for Organization.
@@ -22,63 +22,63 @@ var OrganizationFields = struct {
 	Name            itop.Field[Organization, string]
 	Code            itop.Field[Organization, string]
 	Status          itop.Field[Organization, string]
-	ParentID        itop.Field[Organization, int]
+	ParentID        itop.Field[Organization, itop.Int]
 	ParentName      itop.Field[Organization, string]
-	DeliveryModelID itop.Field[Organization, int]
+	DeliveryModelID itop.Field[Organization, itop.Int]
 	FriendlyName    itop.Field[Organization, string]
 }{
 	Name:            itop.NewField[Organization, string]("name"),
 	Code:            itop.NewField[Organization, string]("code"),
 	Status:          itop.NewField[Organization, string]("status"),
-	ParentID:        itop.NewField[Organization, int]("parent_id"),
+	ParentID:        itop.NewField[Organization, itop.Int]("parent_id"),
 	ParentName:      itop.NewField[Organization, string]("parent_name"),
-	DeliveryModelID: itop.NewField[Organization, int]("deliverymodel_id"),
+	DeliveryModelID: itop.NewField[Organization, itop.Int]("deliverymodel_id"),
 	FriendlyName:    itop.NewField[Organization, string]("friendlyname"),
 }
 
 // PersonPatch defines optional pointer fields for partial Person updates.
 type PersonPatch struct {
-	Name           *string `json:"name,omitempty"`
-	FirstName      *string `json:"first_name,omitempty"`
-	OrgID          *int    `json:"org_id,omitempty"`
-	OrgName        *string `json:"org_name,omitempty"`
-	Email          *string `json:"email,omitempty"`
-	Phone          *string `json:"phone,omitempty"`
-	MobilePhone    *string `json:"mobile_phone,omitempty"`
-	LocationID     *int    `json:"location_id,omitempty"`
-	Function       *string `json:"function,omitempty"`
-	ManagerID      *int    `json:"manager_id,omitempty"`
-	EmployeeNumber *string `json:"employee_number,omitempty"`
-	Status         *string `json:"status,omitempty"`
-	FriendlyName   *string `json:"friendlyname,omitempty"`
+	Name           *string   `json:"name,omitempty"`
+	FirstName      *string   `json:"first_name,omitempty"`
+	OrgID          *itop.Int `json:"org_id,omitempty"`
+	OrgName        *string   `json:"org_name,omitempty"`
+	Email          *string   `json:"email,omitempty"`
+	Phone          *string   `json:"phone,omitempty"`
+	MobilePhone    *string   `json:"mobile_phone,omitempty"`
+	LocationID     *itop.Int `json:"location_id,omitempty"`
+	Function       *string   `json:"function,omitempty"`
+	ManagerID      *itop.Int `json:"manager_id,omitempty"`
+	EmployeeNumber *string   `json:"employee_number,omitempty"`
+	Status         *string   `json:"status,omitempty"`
+	FriendlyName   *string   `json:"friendlyname,omitempty"`
 }
 
 // PersonFields provides compile-time checked field descriptors for Person.
 var PersonFields = struct {
 	Name           itop.Field[Person, string]
 	FirstName      itop.Field[Person, string]
-	OrgID          itop.Field[Person, int]
+	OrgID          itop.Field[Person, itop.Int]
 	OrgName        itop.Field[Person, string]
 	Email          itop.Field[Person, string]
 	Phone          itop.Field[Person, string]
 	MobilePhone    itop.Field[Person, string]
-	LocationID     itop.Field[Person, int]
+	LocationID     itop.Field[Person, itop.Int]
 	Function       itop.Field[Person, string]
-	ManagerID      itop.Field[Person, int]
+	ManagerID      itop.Field[Person, itop.Int]
 	EmployeeNumber itop.Field[Person, string]
 	Status         itop.Field[Person, string]
 	FriendlyName   itop.Field[Person, string]
 }{
 	Name:           itop.NewField[Person, string]("name"),
 	FirstName:      itop.NewField[Person, string]("first_name"),
-	OrgID:          itop.NewField[Person, int]("org_id"),
+	OrgID:          itop.NewField[Person, itop.Int]("org_id"),
 	OrgName:        itop.NewField[Person, string]("org_name"),
 	Email:          itop.NewField[Person, string]("email"),
 	Phone:          itop.NewField[Person, string]("phone"),
 	MobilePhone:    itop.NewField[Person, string]("mobile_phone"),
-	LocationID:     itop.NewField[Person, int]("location_id"),
+	LocationID:     itop.NewField[Person, itop.Int]("location_id"),
 	Function:       itop.NewField[Person, string]("function"),
-	ManagerID:      itop.NewField[Person, int]("manager_id"),
+	ManagerID:      itop.NewField[Person, itop.Int]("manager_id"),
 	EmployeeNumber: itop.NewField[Person, string]("employee_number"),
 	Status:         itop.NewField[Person, string]("status"),
 	FriendlyName:   itop.NewField[Person, string]("friendlyname"),
@@ -86,19 +86,19 @@ var PersonFields = struct {
 
 // TeamPatch defines optional pointer fields for partial Team updates.
 type TeamPatch struct {
-	Name         *string `json:"name,omitempty"`
-	OrgID        *int    `json:"org_id,omitempty"`
-	OrgName      *string `json:"org_name,omitempty"`
-	Email        *string `json:"email,omitempty"`
-	Phone        *string `json:"phone,omitempty"`
-	Status       *string `json:"status,omitempty"`
-	FriendlyName *string `json:"friendlyname,omitempty"`
+	Name         *string   `json:"name,omitempty"`
+	OrgID        *itop.Int `json:"org_id,omitempty"`
+	OrgName      *string   `json:"org_name,omitempty"`
+	Email        *string   `json:"email,omitempty"`
+	Phone        *string   `json:"phone,omitempty"`
+	Status       *string   `json:"status,omitempty"`
+	FriendlyName *string   `json:"friendlyname,omitempty"`
 }
 
 // TeamFields provides compile-time checked field descriptors for Team.
 var TeamFields = struct {
 	Name         itop.Field[Team, string]
-	OrgID        itop.Field[Team, int]
+	OrgID        itop.Field[Team, itop.Int]
 	OrgName      itop.Field[Team, string]
 	Email        itop.Field[Team, string]
 	Phone        itop.Field[Team, string]
@@ -106,7 +106,7 @@ var TeamFields = struct {
 	FriendlyName itop.Field[Team, string]
 }{
 	Name:         itop.NewField[Team, string]("name"),
-	OrgID:        itop.NewField[Team, int]("org_id"),
+	OrgID:        itop.NewField[Team, itop.Int]("org_id"),
 	OrgName:      itop.NewField[Team, string]("org_name"),
 	Email:        itop.NewField[Team, string]("email"),
 	Phone:        itop.NewField[Team, string]("phone"),
@@ -116,21 +116,21 @@ var TeamFields = struct {
 
 // LocationPatch defines optional pointer fields for partial Location updates.
 type LocationPatch struct {
-	Name         *string `json:"name,omitempty"`
-	OrgID        *int    `json:"org_id,omitempty"`
-	OrgName      *string `json:"org_name,omitempty"`
-	Status       *string `json:"status,omitempty"`
-	Address      *string `json:"address,omitempty"`
-	PostalCode   *string `json:"postal_code,omitempty"`
-	City         *string `json:"city,omitempty"`
-	Country      *string `json:"country,omitempty"`
-	FriendlyName *string `json:"friendlyname,omitempty"`
+	Name         *string   `json:"name,omitempty"`
+	OrgID        *itop.Int `json:"org_id,omitempty"`
+	OrgName      *string   `json:"org_name,omitempty"`
+	Status       *string   `json:"status,omitempty"`
+	Address      *string   `json:"address,omitempty"`
+	PostalCode   *string   `json:"postal_code,omitempty"`
+	City         *string   `json:"city,omitempty"`
+	Country      *string   `json:"country,omitempty"`
+	FriendlyName *string   `json:"friendlyname,omitempty"`
 }
 
 // LocationFields provides compile-time checked field descriptors for Location.
 var LocationFields = struct {
 	Name         itop.Field[Location, string]
-	OrgID        itop.Field[Location, int]
+	OrgID        itop.Field[Location, itop.Int]
 	OrgName      itop.Field[Location, string]
 	Status       itop.Field[Location, string]
 	Address      itop.Field[Location, string]
@@ -140,7 +140,7 @@ var LocationFields = struct {
 	FriendlyName itop.Field[Location, string]
 }{
 	Name:         itop.NewField[Location, string]("name"),
-	OrgID:        itop.NewField[Location, int]("org_id"),
+	OrgID:        itop.NewField[Location, itop.Int]("org_id"),
 	OrgName:      itop.NewField[Location, string]("org_name"),
 	Status:       itop.NewField[Location, string]("status"),
 	Address:      itop.NewField[Location, string]("address"),

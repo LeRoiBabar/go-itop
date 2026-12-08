@@ -195,3 +195,49 @@ func TestRepositories_StandardClassNamesAndWorkflow(t *testing.T) {
 		t.Errorf("Status = %q, want assigned", assigned.Fields.Status)
 	}
 }
+
+func TestPersons_DecodesStringForeignKeys(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+			"code": 0,
+			"message": "Found: 1",
+			"objects": {
+				"Person::15": {
+					"code": 0,
+					"message": "",
+					"class": "Person",
+					"key": "15",
+					"fields": {
+						"name": "Doe",
+						"first_name": "Jane",
+						"org_id": "3",
+						"org_name": "Demo",
+						"location_id": "0",
+						"manager_id": ""
+					}
+				}
+			}
+		}`))
+	}))
+	defer srv.Close()
+
+	client, err := itop.NewClient(srv.URL, itop.WithToken("tok"))
+	if err != nil {
+		t.Fatalf("NewClient() error: %v", err)
+	}
+
+	std := standard.New(client)
+	people, err := std.Persons.Get(context.Background(), itop.ByOQL("SELECT Person"))
+	if err != nil {
+		t.Fatalf("Persons.Get() error: %v", err)
+	}
+	if len(people) != 1 {
+		t.Fatalf("len(people) = %d, want 1", len(people))
+	}
+	if people[0].Fields.OrgID != 3 || people[0].Fields.LocationID != 0 || people[0].Fields.ManagerID != 0 {
+		t.Errorf("unexpected foreign key values: %+v", people[0].Fields)
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // Entity must be implemented by Go structs representing iTop CMDB or ITSM classes.
@@ -17,6 +18,47 @@ type Entity interface {
 // for partial updates (core/update or core/apply_stimulus).
 func Ptr[T any](v T) *T {
 	return &v
+}
+
+// Int is an integer type that decodes from either JSON numbers or numeric JSON strings
+// (such as "15" or "0" returned by Combodo iTop's PHP backend for foreign keys).
+type Int int64
+
+// Int64 returns the underlying int64 value.
+func (n Int) Int64() int64 {
+	return int64(n)
+}
+
+// UnmarshalJSON decodes an Int from a JSON number, numeric string, empty string, or null.
+func (n *Int) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if bytes.Equal(trimmed, []byte("null")) {
+		*n = 0
+		return nil
+	}
+	if len(trimmed) > 0 && trimmed[0] == '"' {
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return fmt.Errorf("itop: invalid string int: %w", err)
+		}
+		s = strings.TrimSpace(s)
+		if s == "" {
+			*n = 0
+			return nil
+		}
+		v, err := strconv.ParseInt(s, 10, 64)
+		if err != nil {
+			return fmt.Errorf("itop: invalid integer string %q: %w", s, err)
+		}
+		*n = Int(v)
+		return nil
+	}
+	var v int64
+	if err := json.Unmarshal(trimmed, &v); err != nil {
+		return fmt.Errorf("itop: invalid integer: %w", err)
+	}
+	*n = Int(v)
+	return nil
 }
 
 // ID represents an iTop object identifier. Depending on the iTop version and
@@ -107,8 +149,8 @@ type Key struct {
 }
 
 // ByID selects a single iTop object by its numeric primary key.
-func ByID(id int64) Key {
-	b, err := json.Marshal(id)
+func ByID[I ~int | ~int64](id I) Key {
+	b, err := json.Marshal(int64(id))
 	return Key{raw: b, err: err}
 }
 

@@ -8,46 +8,46 @@ import (
 
 // UserRequestPatch defines optional pointer fields for partial UserRequest updates.
 type UserRequestPatch struct {
-	Ref                  *string `json:"ref,omitempty"`
-	OrgID                *int    `json:"org_id,omitempty"`
-	OrgName              *string `json:"org_name,omitempty"`
-	CallerID             *int    `json:"caller_id,omitempty"`
-	CallerFriendlyName   *string `json:"caller_id_friendlyname,omitempty"`
-	TeamID               *int    `json:"team_id,omitempty"`
-	TeamName             *string `json:"team_name,omitempty"`
-	AgentID              *int    `json:"agent_id,omitempty"`
-	AgentName            *string `json:"agent_name,omitempty"`
-	Title                *string `json:"title,omitempty"`
-	Description          *string `json:"description,omitempty"`
-	Status               *string `json:"status,omitempty"`
-	Origin               *string `json:"origin,omitempty"`
-	Urgency              *string `json:"urgency,omitempty"`
-	Impact               *string `json:"impact,omitempty"`
-	Priority             *string `json:"priority,omitempty"`
-	ServiceID            *int    `json:"service_id,omitempty"`
-	ServiceName          *string `json:"service_name,omitempty"`
-	ServiceSubcategoryID *int    `json:"servicesubcategory_id,omitempty"`
-	RequestType          *string `json:"request_type,omitempty"`
-	StartDate            *string `json:"start_date,omitempty"`
-	LastUpdate           *string `json:"last_update,omitempty"`
-	AssignmentDate       *string `json:"assignment_date,omitempty"`
-	ResolutionDate       *string `json:"resolution_date,omitempty"`
-	CloseDate            *string `json:"close_date,omitempty"`
-	Solution             *string `json:"solution,omitempty"`
-	ResolutionCode       *string `json:"resolution_code,omitempty"`
-	FriendlyName         *string `json:"friendlyname,omitempty"`
+	Ref                  *string   `json:"ref,omitempty"`
+	OrgID                *itop.Int `json:"org_id,omitempty"`
+	OrgName              *string   `json:"org_name,omitempty"`
+	CallerID             *itop.Int `json:"caller_id,omitempty"`
+	CallerFriendlyName   *string   `json:"caller_id_friendlyname,omitempty"`
+	TeamID               *itop.Int `json:"team_id,omitempty"`
+	TeamName             *string   `json:"team_name,omitempty"`
+	AgentID              *itop.Int `json:"agent_id,omitempty"`
+	AgentName            *string   `json:"agent_name,omitempty"`
+	Title                *string   `json:"title,omitempty"`
+	Description          *string   `json:"description,omitempty"`
+	Status               *string   `json:"status,omitempty"`
+	Origin               *string   `json:"origin,omitempty"`
+	Urgency              *string   `json:"urgency,omitempty"`
+	Impact               *string   `json:"impact,omitempty"`
+	Priority             *string   `json:"priority,omitempty"`
+	ServiceID            *itop.Int `json:"service_id,omitempty"`
+	ServiceName          *string   `json:"service_name,omitempty"`
+	ServiceSubcategoryID *itop.Int `json:"servicesubcategory_id,omitempty"`
+	RequestType          *string   `json:"request_type,omitempty"`
+	StartDate            *string   `json:"start_date,omitempty"`
+	LastUpdate           *string   `json:"last_update,omitempty"`
+	AssignmentDate       *string   `json:"assignment_date,omitempty"`
+	ResolutionDate       *string   `json:"resolution_date,omitempty"`
+	CloseDate            *string   `json:"close_date,omitempty"`
+	Solution             *string   `json:"solution,omitempty"`
+	ResolutionCode       *string   `json:"resolution_code,omitempty"`
+	FriendlyName         *string   `json:"friendlyname,omitempty"`
 }
 
 // UserRequestFields provides compile-time checked field descriptors for UserRequest.
 var UserRequestFields = struct {
 	Ref                  itop.Field[UserRequest, string]
-	OrgID                itop.Field[UserRequest, int]
+	OrgID                itop.Field[UserRequest, itop.Int]
 	OrgName              itop.Field[UserRequest, string]
-	CallerID             itop.Field[UserRequest, int]
+	CallerID             itop.Field[UserRequest, itop.Int]
 	CallerFriendlyName   itop.Field[UserRequest, string]
-	TeamID               itop.Field[UserRequest, int]
+	TeamID               itop.Field[UserRequest, itop.Int]
 	TeamName             itop.Field[UserRequest, string]
-	AgentID              itop.Field[UserRequest, int]
+	AgentID              itop.Field[UserRequest, itop.Int]
 	AgentName            itop.Field[UserRequest, string]
 	Title                itop.Field[UserRequest, string]
 	Description          itop.Field[UserRequest, string]
@@ -56,9 +56,9 @@ var UserRequestFields = struct {
 	Urgency              itop.Field[UserRequest, string]
 	Impact               itop.Field[UserRequest, string]
 	Priority             itop.Field[UserRequest, string]
-	ServiceID            itop.Field[UserRequest, int]
+	ServiceID            itop.Field[UserRequest, itop.Int]
 	ServiceName          itop.Field[UserRequest, string]
-	ServiceSubcategoryID itop.Field[UserRequest, int]
+	ServiceSubcategoryID itop.Field[UserRequest, itop.Int]
 	RequestType          itop.Field[UserRequest, string]
 	StartDate            itop.Field[UserRequest, string]
 	LastUpdate           itop.Field[UserRequest, string]
@@ -70,13 +70,13 @@ var UserRequestFields = struct {
 	FriendlyName         itop.Field[UserRequest, string]
 }{
 	Ref:                  itop.NewField[UserRequest, string]("ref"),
-	OrgID:                itop.NewField[UserRequest, int]("org_id"),
+	OrgID:                itop.NewField[UserRequest, itop.Int]("org_id"),
 	OrgName:              itop.NewField[UserRequest, string]("org_name"),
-	CallerID:             itop.NewField[UserRequest, int]("caller_id"),
+	CallerID:             itop.NewField[UserRequest, itop.Int]("caller_id"),
 	CallerFriendlyName:   itop.NewField[UserRequest, string]("caller_id_friendlyname"),
-	TeamID:               itop.NewField[UserRequest, int]("team_id"),
+	TeamID:               itop.NewField[UserRequest, itop.Int]("team_id"),
 	TeamName:             itop.NewField[UserRequest, string]("team_name"),
-	AgentID:              itop.NewField[UserRequest, int]("agent_id"),
+	AgentID:              itop.NewField[UserRequest, itop.Int]("agent_id"),
 	AgentName:            itop.NewField[UserRequest, string]("agent_name"),
 	Title:                itop.NewField[UserRequest, string]("title"),
 	Description:          itop.NewField[UserRequest, string]("description"),
@@ -85,9 +85,9 @@ var UserRequestFields = struct {
 	Urgency:              itop.NewField[UserRequest, string]("urgency"),
 	Impact:               itop.NewField[UserRequest, string]("impact"),
 	Priority:             itop.NewField[UserRequest, string]("priority"),
-	ServiceID:            itop.NewField[UserRequest, int]("service_id"),
+	ServiceID:            itop.NewField[UserRequest, itop.Int]("service_id"),
 	ServiceName:          itop.NewField[UserRequest, string]("service_name"),
-	ServiceSubcategoryID: itop.NewField[UserRequest, int]("servicesubcategory_id"),
+	ServiceSubcategoryID: itop.NewField[UserRequest, itop.Int]("servicesubcategory_id"),
 	RequestType:          itop.NewField[UserRequest, string]("request_type"),
 	StartDate:            itop.NewField[UserRequest, string]("start_date"),
 	LastUpdate:           itop.NewField[UserRequest, string]("last_update"),
@@ -101,39 +101,39 @@ var UserRequestFields = struct {
 
 // IncidentPatch defines optional pointer fields for partial Incident updates.
 type IncidentPatch struct {
-	Ref                  *string `json:"ref,omitempty"`
-	OrgID                *int    `json:"org_id,omitempty"`
-	OrgName              *string `json:"org_name,omitempty"`
-	CallerID             *int    `json:"caller_id,omitempty"`
-	TeamID               *int    `json:"team_id,omitempty"`
-	AgentID              *int    `json:"agent_id,omitempty"`
-	Title                *string `json:"title,omitempty"`
-	Description          *string `json:"description,omitempty"`
-	Status               *string `json:"status,omitempty"`
-	Origin               *string `json:"origin,omitempty"`
-	Urgency              *string `json:"urgency,omitempty"`
-	Impact               *string `json:"impact,omitempty"`
-	Priority             *string `json:"priority,omitempty"`
-	ServiceID            *int    `json:"service_id,omitempty"`
-	ServiceSubcategoryID *int    `json:"servicesubcategory_id,omitempty"`
-	StartDate            *string `json:"start_date,omitempty"`
-	LastUpdate           *string `json:"last_update,omitempty"`
-	AssignmentDate       *string `json:"assignment_date,omitempty"`
-	ResolutionDate       *string `json:"resolution_date,omitempty"`
-	CloseDate            *string `json:"close_date,omitempty"`
-	Solution             *string `json:"solution,omitempty"`
-	ResolutionCode       *string `json:"resolution_code,omitempty"`
-	FriendlyName         *string `json:"friendlyname,omitempty"`
+	Ref                  *string   `json:"ref,omitempty"`
+	OrgID                *itop.Int `json:"org_id,omitempty"`
+	OrgName              *string   `json:"org_name,omitempty"`
+	CallerID             *itop.Int `json:"caller_id,omitempty"`
+	TeamID               *itop.Int `json:"team_id,omitempty"`
+	AgentID              *itop.Int `json:"agent_id,omitempty"`
+	Title                *string   `json:"title,omitempty"`
+	Description          *string   `json:"description,omitempty"`
+	Status               *string   `json:"status,omitempty"`
+	Origin               *string   `json:"origin,omitempty"`
+	Urgency              *string   `json:"urgency,omitempty"`
+	Impact               *string   `json:"impact,omitempty"`
+	Priority             *string   `json:"priority,omitempty"`
+	ServiceID            *itop.Int `json:"service_id,omitempty"`
+	ServiceSubcategoryID *itop.Int `json:"servicesubcategory_id,omitempty"`
+	StartDate            *string   `json:"start_date,omitempty"`
+	LastUpdate           *string   `json:"last_update,omitempty"`
+	AssignmentDate       *string   `json:"assignment_date,omitempty"`
+	ResolutionDate       *string   `json:"resolution_date,omitempty"`
+	CloseDate            *string   `json:"close_date,omitempty"`
+	Solution             *string   `json:"solution,omitempty"`
+	ResolutionCode       *string   `json:"resolution_code,omitempty"`
+	FriendlyName         *string   `json:"friendlyname,omitempty"`
 }
 
 // IncidentFields provides compile-time checked field descriptors for Incident.
 var IncidentFields = struct {
 	Ref                  itop.Field[Incident, string]
-	OrgID                itop.Field[Incident, int]
+	OrgID                itop.Field[Incident, itop.Int]
 	OrgName              itop.Field[Incident, string]
-	CallerID             itop.Field[Incident, int]
-	TeamID               itop.Field[Incident, int]
-	AgentID              itop.Field[Incident, int]
+	CallerID             itop.Field[Incident, itop.Int]
+	TeamID               itop.Field[Incident, itop.Int]
+	AgentID              itop.Field[Incident, itop.Int]
 	Title                itop.Field[Incident, string]
 	Description          itop.Field[Incident, string]
 	Status               itop.Field[Incident, string]
@@ -141,8 +141,8 @@ var IncidentFields = struct {
 	Urgency              itop.Field[Incident, string]
 	Impact               itop.Field[Incident, string]
 	Priority             itop.Field[Incident, string]
-	ServiceID            itop.Field[Incident, int]
-	ServiceSubcategoryID itop.Field[Incident, int]
+	ServiceID            itop.Field[Incident, itop.Int]
+	ServiceSubcategoryID itop.Field[Incident, itop.Int]
 	StartDate            itop.Field[Incident, string]
 	LastUpdate           itop.Field[Incident, string]
 	AssignmentDate       itop.Field[Incident, string]
@@ -153,11 +153,11 @@ var IncidentFields = struct {
 	FriendlyName         itop.Field[Incident, string]
 }{
 	Ref:                  itop.NewField[Incident, string]("ref"),
-	OrgID:                itop.NewField[Incident, int]("org_id"),
+	OrgID:                itop.NewField[Incident, itop.Int]("org_id"),
 	OrgName:              itop.NewField[Incident, string]("org_name"),
-	CallerID:             itop.NewField[Incident, int]("caller_id"),
-	TeamID:               itop.NewField[Incident, int]("team_id"),
-	AgentID:              itop.NewField[Incident, int]("agent_id"),
+	CallerID:             itop.NewField[Incident, itop.Int]("caller_id"),
+	TeamID:               itop.NewField[Incident, itop.Int]("team_id"),
+	AgentID:              itop.NewField[Incident, itop.Int]("agent_id"),
 	Title:                itop.NewField[Incident, string]("title"),
 	Description:          itop.NewField[Incident, string]("description"),
 	Status:               itop.NewField[Incident, string]("status"),
@@ -165,8 +165,8 @@ var IncidentFields = struct {
 	Urgency:              itop.NewField[Incident, string]("urgency"),
 	Impact:               itop.NewField[Incident, string]("impact"),
 	Priority:             itop.NewField[Incident, string]("priority"),
-	ServiceID:            itop.NewField[Incident, int]("service_id"),
-	ServiceSubcategoryID: itop.NewField[Incident, int]("servicesubcategory_id"),
+	ServiceID:            itop.NewField[Incident, itop.Int]("service_id"),
+	ServiceSubcategoryID: itop.NewField[Incident, itop.Int]("servicesubcategory_id"),
 	StartDate:            itop.NewField[Incident, string]("start_date"),
 	LastUpdate:           itop.NewField[Incident, string]("last_update"),
 	AssignmentDate:       itop.NewField[Incident, string]("assignment_date"),
@@ -179,35 +179,35 @@ var IncidentFields = struct {
 
 // ChangePatch defines optional pointer fields for partial Change updates.
 type ChangePatch struct {
-	Ref          *string `json:"ref,omitempty"`
-	OrgID        *int    `json:"org_id,omitempty"`
-	OrgName      *string `json:"org_name,omitempty"`
-	CallerID     *int    `json:"caller_id,omitempty"`
-	TeamID       *int    `json:"team_id,omitempty"`
-	AgentID      *int    `json:"agent_id,omitempty"`
-	Title        *string `json:"title,omitempty"`
-	Description  *string `json:"description,omitempty"`
-	Status       *string `json:"status,omitempty"`
-	Category     *string `json:"category,omitempty"`
-	Impact       *string `json:"impact,omitempty"`
-	Outage       *string `json:"outage,omitempty"`
-	Fallback     *string `json:"fallback,omitempty"`
-	CreationDate *string `json:"creation_date,omitempty"`
-	LastUpdate   *string `json:"last_update,omitempty"`
-	StartDate    *string `json:"start_date,omitempty"`
-	EndDate      *string `json:"end_date,omitempty"`
-	CloseDate    *string `json:"close_date,omitempty"`
-	FriendlyName *string `json:"friendlyname,omitempty"`
+	Ref          *string   `json:"ref,omitempty"`
+	OrgID        *itop.Int `json:"org_id,omitempty"`
+	OrgName      *string   `json:"org_name,omitempty"`
+	CallerID     *itop.Int `json:"caller_id,omitempty"`
+	TeamID       *itop.Int `json:"team_id,omitempty"`
+	AgentID      *itop.Int `json:"agent_id,omitempty"`
+	Title        *string   `json:"title,omitempty"`
+	Description  *string   `json:"description,omitempty"`
+	Status       *string   `json:"status,omitempty"`
+	Category     *string   `json:"category,omitempty"`
+	Impact       *string   `json:"impact,omitempty"`
+	Outage       *string   `json:"outage,omitempty"`
+	Fallback     *string   `json:"fallback,omitempty"`
+	CreationDate *string   `json:"creation_date,omitempty"`
+	LastUpdate   *string   `json:"last_update,omitempty"`
+	StartDate    *string   `json:"start_date,omitempty"`
+	EndDate      *string   `json:"end_date,omitempty"`
+	CloseDate    *string   `json:"close_date,omitempty"`
+	FriendlyName *string   `json:"friendlyname,omitempty"`
 }
 
 // ChangeFields provides compile-time checked field descriptors for Change.
 var ChangeFields = struct {
 	Ref          itop.Field[Change, string]
-	OrgID        itop.Field[Change, int]
+	OrgID        itop.Field[Change, itop.Int]
 	OrgName      itop.Field[Change, string]
-	CallerID     itop.Field[Change, int]
-	TeamID       itop.Field[Change, int]
-	AgentID      itop.Field[Change, int]
+	CallerID     itop.Field[Change, itop.Int]
+	TeamID       itop.Field[Change, itop.Int]
+	AgentID      itop.Field[Change, itop.Int]
 	Title        itop.Field[Change, string]
 	Description  itop.Field[Change, string]
 	Status       itop.Field[Change, string]
@@ -223,11 +223,11 @@ var ChangeFields = struct {
 	FriendlyName itop.Field[Change, string]
 }{
 	Ref:          itop.NewField[Change, string]("ref"),
-	OrgID:        itop.NewField[Change, int]("org_id"),
+	OrgID:        itop.NewField[Change, itop.Int]("org_id"),
 	OrgName:      itop.NewField[Change, string]("org_name"),
-	CallerID:     itop.NewField[Change, int]("caller_id"),
-	TeamID:       itop.NewField[Change, int]("team_id"),
-	AgentID:      itop.NewField[Change, int]("agent_id"),
+	CallerID:     itop.NewField[Change, itop.Int]("caller_id"),
+	TeamID:       itop.NewField[Change, itop.Int]("team_id"),
+	AgentID:      itop.NewField[Change, itop.Int]("agent_id"),
 	Title:        itop.NewField[Change, string]("title"),
 	Description:  itop.NewField[Change, string]("description"),
 	Status:       itop.NewField[Change, string]("status"),

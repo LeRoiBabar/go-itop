@@ -229,3 +229,62 @@ func TestPtr(t *testing.T) {
 		t.Fatalf("Ptr(\"hello\") = %v, want *\"hello\"", s)
 	}
 }
+
+func TestInt_UnmarshalAndMarshalJSON(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		input   string
+		want    itop.Int
+		wantErr bool
+	}{
+		{name: "number", input: `42`, want: 42},
+		{name: "numeric string", input: `"15"`, want: 15},
+		{name: "zero string", input: `"0"`, want: 0},
+		{name: "empty string", input: `""`, want: 0},
+		{name: "null", input: `null`, want: 0},
+		{name: "invalid string", input: `"abc"`, wantErr: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got itop.Int
+			err := json.Unmarshal([]byte(tc.input), &got)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatalf("expected error for %s, got %d", tc.input, got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error for %s: %v", tc.input, err)
+			}
+			if got != tc.want {
+				t.Errorf("got %d, want %d", got, tc.want)
+			}
+		})
+	}
+
+	type sample struct {
+		OrgID itop.Int `json:"org_id,omitempty"`
+		Name  string   `json:"name"`
+	}
+	b, err := json.Marshal(sample{Name: "Alice"})
+	if err != nil {
+		t.Fatalf("Marshal() error: %v", err)
+	}
+	if string(b) != `{"name":"Alice"}` {
+		t.Errorf("expected zero itop.Int to be omitted, got %s", string(b))
+	}
+
+	b, err = json.Marshal(sample{OrgID: 3, Name: "Alice"})
+	if err != nil {
+		t.Fatalf("Marshal() error: %v", err)
+	}
+	if string(b) != `{"org_id":3,"name":"Alice"}` {
+		t.Errorf("Marshal() = %s, want {\"org_id\":3,\"name\":\"Alice\"}", string(b))
+	}
+}
