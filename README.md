@@ -313,7 +313,7 @@ Available remote flags:
 - `-classes`: comma-separated list of iTop classes to sample (each class requires at least 1 existing record in iTop)
 - `-sample-limit`: max sampled objects per class to infer types (default `5`)
 - `-discover`: group sampled objects by concrete subclass (`Object.Class`, useful when querying abstract classes such as `FunctionalCI`)
-- `-pkg`, `-dir`, `-out`, `-api-version`: output package, directory, filename, and REST API version (default `"1.3"`)
+- `-pkg`, `-dir`, `-out`, `-api-version`, `-timeout`: output package, directory, filename, REST API version (default `"1.4"` for `core/get` pagination, auto-fallback `"1.3"`), and HTTP timeout (default `60s`)
 
 Then wrap it with a repository:
 

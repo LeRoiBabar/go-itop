@@ -75,11 +75,16 @@ func (r *RESTIntrospector) InspectClasses(ctx context.Context, classes []string)
 			continue
 		}
 
+		outputFields := "*"
+		if r.cfg.DiscoverSubclasses {
+			outputFields = "*+"
+		}
+
 		req := rawGetRequest{
 			Operation:    "core/get",
 			Class:        cls,
 			Key:          "SELECT " + cls,
-			OutputFields: "*+",
+			OutputFields: outputFields,
 			Limit:        r.cfg.SampleLimit,
 			Page:         1,
 		}

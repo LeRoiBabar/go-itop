@@ -2,8 +2,8 @@
 // descriptors for Go structs implementing itop.Entity (ClassName() string).
 //
 // When -url is provided, itopgen can also introspect classes from a live Combodo
-// iTop server via core/get (output_fields="*+") and generate the Entity structs
-// alongside their *Patch and *Fields descriptors.
+// iTop server via core/get and generate the Entity structs alongside their
+// *Patch and *Fields descriptors.
 //
 // Usage with go:generate:
 //
@@ -16,11 +16,19 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/LeRoiBabar/go-itop"
+)
+
+const (
+	defaultRemoteAPIVersion = "1.4"
+	fallbackAPIVersion      = "1.3"
+	defaultRemoteTimeout    = 60 * time.Second
 )
 
 func main() {
@@ -43,29 +51,39 @@ func run(args []string, errOut io.Writer) error {
 		tokenFlag       = fs.String("token", "", "iTop REST auth token (falls back to ITOP_TOKEN env var)")
 		userFlag        = fs.String("user", "", "iTop REST username (falls back to ITOP_USER env var)")
 		pwdFlag         = fs.String("pwd", "", "iTop REST password (falls back to ITOP_PASSWORD env var)")
-		apiVersionFlag  = fs.String("api-version", "1.3", "iTop REST API version")
+		apiVersionFlag  = fs.String("api-version", defaultRemoteAPIVersion, "iTop REST API version (defaults to 1.4 for core/get pagination)")
 		classesFlag     = fs.String("classes", "", "comma-separated iTop class names to introspect when -url is set")
 		pkgFlag         = fs.String("pkg", "", "Go package name for remotely generated entities (auto-detected if empty)")
 		sampleLimitFlag = fs.Int("sample-limit", defaultSampleLimit, "maximum records sampled per class via core/get")
 		discoverFlag    = fs.Bool("discover", false, "group sampled objects by concrete subclass (useful for abstract classes like FunctionalCI)")
+		timeoutFlag     = fs.Duration("timeout", defaultRemoteTimeout, "HTTP request timeout for remote iTop introspection")
 	)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 
+	explicitAPIVersion := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "api-version" {
+			explicitAPIVersion = true
+		}
+	})
+
 	if strings.TrimSpace(*urlFlag) != "" {
 		return runRemote(remoteCLIParams{
-			dir:         *dirFlag,
-			out:         *outFlag,
-			baseURL:     *urlFlag,
-			token:       firstNonEmpty(*tokenFlag, os.Getenv("ITOP_TOKEN")),
-			user:        firstNonEmpty(*userFlag, os.Getenv("ITOP_USER")),
-			pwd:         firstNonEmpty(*pwdFlag, os.Getenv("ITOP_PASSWORD")),
-			apiVersion:  *apiVersionFlag,
-			classesRaw:  *classesFlag,
-			pkgName:     *pkgFlag,
-			sampleLimit: *sampleLimitFlag,
-			discover:    *discoverFlag,
+			dir:                *dirFlag,
+			out:                *outFlag,
+			baseURL:            *urlFlag,
+			token:              firstNonEmpty(*tokenFlag, os.Getenv("ITOP_TOKEN")),
+			user:               firstNonEmpty(*userFlag, os.Getenv("ITOP_USER")),
+			pwd:                firstNonEmpty(*pwdFlag, os.Getenv("ITOP_PASSWORD")),
+			apiVersion:         *apiVersionFlag,
+			explicitAPIVersion: explicitAPIVersion,
+			classesRaw:         *classesFlag,
+			pkgName:            *pkgFlag,
+			sampleLimit:        *sampleLimitFlag,
+			discover:           *discoverFlag,
+			timeout:            *timeoutFlag,
 		})
 	}
 
@@ -95,17 +113,19 @@ func run(args []string, errOut io.Writer) error {
 }
 
 type remoteCLIParams struct {
-	dir         string
-	out         string
-	baseURL     string
-	token       string
-	user        string
-	pwd         string
-	apiVersion  string
-	classesRaw  string
-	pkgName     string
-	sampleLimit int
-	discover    bool
+	dir                string
+	out                string
+	baseURL            string
+	token              string
+	user               string
+	pwd                string
+	apiVersion         string
+	explicitAPIVersion bool
+	classesRaw         string
+	pkgName            string
+	sampleLimit        int
+	discover           bool
+	timeout            time.Duration
 }
 
 func runRemote(p remoteCLIParams) error {
@@ -116,17 +136,30 @@ func runRemote(p remoteCLIParams) error {
 	if p.sampleLimit < 1 {
 		return errors.New("-sample-limit must be >= 1")
 	}
-
-	clientOpts := []itop.ClientOption{
-		itop.WithVersion(p.apiVersion),
+	if p.timeout <= 0 {
+		return errors.New("-timeout must be > 0")
 	}
-	switch {
-	case p.token != "":
-		clientOpts = append(clientOpts, itop.WithToken(p.token))
-	case p.user != "" || p.pwd != "":
-		clientOpts = append(clientOpts, itop.WithCredentials(p.user, p.pwd))
-	default:
+	if p.token == "" && p.user == "" && p.pwd == "" {
 		return errors.New("authentication is required when -url is set (use -token or -user/-pwd)")
+	}
+
+	outPath := resolveRemoteOutPath(p.dir, p.out)
+	err := executeRemoteWithVersion(p, outPath, p.apiVersion)
+	if err != nil && !p.explicitAPIVersion && errors.Is(err, itop.ErrUnsupported) && p.apiVersion != fallbackAPIVersion {
+		return executeRemoteWithVersion(p, outPath, fallbackAPIVersion)
+	}
+	return err
+}
+
+func executeRemoteWithVersion(p remoteCLIParams, outPath, apiVersion string) error {
+	clientOpts := []itop.ClientOption{
+		itop.WithVersion(apiVersion),
+		itop.WithHTTPClient(&http.Client{Timeout: p.timeout}),
+	}
+	if p.token != "" {
+		clientOpts = append(clientOpts, itop.WithToken(p.token))
+	} else {
+		clientOpts = append(clientOpts, itop.WithCredentials(p.user, p.pwd))
 	}
 
 	client, err := itop.NewClient(p.baseURL, clientOpts...)
@@ -134,7 +167,6 @@ func runRemote(p remoteCLIParams) error {
 		return err
 	}
 
-	outPath := resolveRemoteOutPath(p.dir, p.out)
 	introspector := NewRESTIntrospector(client, RESTIntrospectConfig{
 		SampleLimit:        p.sampleLimit,
 		DiscoverSubclasses: p.discover,
@@ -144,7 +176,7 @@ func runRemote(p remoteCLIParams) error {
 		dir:          p.dir,
 		outPath:      outPath,
 		pkgName:      p.pkgName,
-		classes:      classes,
+		classes:      splitCSV(p.classesRaw),
 		introspector: introspector,
 	})
 }

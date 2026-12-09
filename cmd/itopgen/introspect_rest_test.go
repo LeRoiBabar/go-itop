@@ -40,8 +40,8 @@ func TestRESTIntrospector_InfersFieldTypesAndMergesSamples(t *testing.T) {
 		if req["operation"] != "core/get" {
 			t.Fatalf("unexpected operation: %v", req["operation"])
 		}
-		if req["output_fields"] != "*+" {
-			t.Fatalf("expected output_fields=*+, got %v", req["output_fields"])
+		if req["output_fields"] != "*" {
+			t.Fatalf("expected output_fields=*, got %v", req["output_fields"])
 		}
 		return map[string]any{
 			"code":    0,
@@ -398,6 +398,10 @@ func TestRunCLI_RemoteValidationErrors(t *testing.T) {
 			name: "invalid sample limit",
 			args: []string{"-url", "https://itop.example.com", "-token", "tok", "-classes", "Server", "-sample-limit", "0"},
 		},
+		{
+			name: "invalid timeout",
+			args: []string{"-url", "https://itop.example.com", "-token", "tok", "-classes", "Server", "-timeout", "0s"},
+		},
 	}
 
 	for _, tc := range tests {
@@ -408,5 +412,65 @@ func TestRunCLI_RemoteValidationErrors(t *testing.T) {
 				t.Fatalf("expected error for %s, got nil", tc.name)
 			}
 		})
+	}
+}
+
+func TestRunCLI_DefaultsToAPIVersion14AndFallsBackTo13(t *testing.T) {
+	t.Parallel()
+
+	var seenVersions []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Fatalf("ParseForm() error: %v", err)
+		}
+		ver := r.URL.Query().Get("version")
+		if ver == "" {
+			ver = r.FormValue("version")
+		}
+		seenVersions = append(seenVersions, ver)
+
+		w.Header().Set("Content-Type", "application/json")
+		if ver == "1.4" {
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"code":    itop.CodeUnsupported,
+				"message": "Error: Unsupported version '1.4'",
+			})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"code":    0,
+			"message": "Found: 1",
+			"objects": map[string]any{
+				"UserRequest::1": map[string]any{
+					"code":    0,
+					"message": "",
+					"class":   "UserRequest",
+					"key":     1,
+					"fields": map[string]any{
+						"ref":   "R-000001",
+						"title": "VPN issue",
+					},
+				},
+			},
+		})
+	}))
+	defer srv.Close()
+
+	dir := t.TempDir()
+	var errBuf strings.Builder
+	err := run([]string{
+		"-url", srv.URL,
+		"-token", "secret",
+		"-classes", "UserRequest",
+		"-dir", dir,
+		"-out", "tickets.go",
+		"-timeout", "5s",
+	}, &errBuf)
+	if err != nil {
+		t.Fatalf("run() error: %v (stderr: %s)", err, errBuf.String())
+	}
+
+	if len(seenVersions) != 2 || seenVersions[0] != "1.4" || seenVersions[1] != "1.3" {
+		t.Fatalf("expected version probe [1.4 1.3], got %v", seenVersions)
 	}
 }
