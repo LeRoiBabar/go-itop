@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"go/format"
 	"go/parser"
@@ -20,6 +21,7 @@ type remoteGenerateConfig struct {
 	pkgName      string
 	classes      []string
 	introspector SchemaIntrospector
+	replace      bool
 }
 
 func generateRemote(ctx context.Context, cfg remoteGenerateConfig) error {
@@ -29,15 +31,36 @@ func generateRemote(ctx context.Context, cfg remoteGenerateConfig) error {
 	}
 
 	targetDir := filepath.Dir(cfg.outPath)
-	pkgName := strings.TrimSpace(cfg.pkgName)
+	rawPkgName := strings.TrimSpace(cfg.pkgName)
+	explicitPkg := rawPkgName != ""
+	pkgName := rawPkgName
 	if pkgName == "" {
 		pkgName = detectPackageName(targetDir)
 	}
 	selfPkg := isSelfPackage(targetDir, pkgName)
 
-	entityBytes, err := renderEntities(pkgName, selfPkg, schemas)
-	if err != nil {
-		return err
+	var entityBytes []byte
+	if !cfg.replace {
+		existing, readErr := os.ReadFile(cfg.outPath)
+		if readErr == nil && len(bytes.TrimSpace(existing)) > 0 {
+			knownReceivers, err := collectDirClassNameReceivers(targetDir)
+			if err != nil {
+				return err
+			}
+			entityBytes, err = mergeEntitiesSource(existing, cfg.outPath, pkgName, explicitPkg, selfPkg, schemas, knownReceivers)
+			if err != nil {
+				return err
+			}
+		} else if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
+			return fmt.Errorf("itopgen: read %s: %w", cfg.outPath, readErr)
+		}
+	}
+
+	if entityBytes == nil {
+		entityBytes, err = renderEntities(pkgName, selfPkg, schemas)
+		if err != nil {
+			return err
+		}
 	}
 
 	if err := os.MkdirAll(filepath.Dir(cfg.outPath), 0o755); err != nil {
@@ -73,18 +96,7 @@ func renderEntities(pkgName string, selfPkg bool, classes []ClassSchema) ([]byte
 		itopPrefix = ""
 	}
 
-	needsJSON := false
-	needsItop := false
-	for _, cls := range classes {
-		for _, attr := range cls.Attributes {
-			if attr.Kind == KindRaw {
-				needsJSON = true
-			}
-			if attr.Kind == KindInt && !selfPkg {
-				needsItop = true
-			}
-		}
-	}
+	needsJSON, needsItop := requiredEntityImports(classes, selfPkg)
 
 	var imports []string
 	if needsJSON {
@@ -106,14 +118,7 @@ func renderEntities(pkgName string, selfPkg bool, classes []ClassSchema) ([]byte
 	buf.WriteString("//go:generate go run github.com/LeRoiBabar/go-itop/cmd/itopgen\n\n")
 
 	for _, cls := range classes {
-		fmt.Fprintf(&buf, "// %s represents the iTop %s class.\n", cls.GoName, cls.ClassName)
-		fmt.Fprintf(&buf, "type %s struct {\n", cls.GoName)
-		for _, attr := range cls.Attributes {
-			fmt.Fprintf(&buf, "\t%s %s `json:\"%s,omitempty\"`\n", attr.GoName, attr.Kind.GoType(itopPrefix), attr.JSONName)
-		}
-		buf.WriteString("}\n\n")
-		fmt.Fprintf(&buf, "// ClassName returns the iTop class name %q.\n", cls.ClassName)
-		fmt.Fprintf(&buf, "func (%s) ClassName() string { return %q }\n\n", cls.GoName, cls.ClassName)
+		writeEntityDecl(&buf, cls, itopPrefix, "json.")
 	}
 
 	formatted, err := format.Source(buf.Bytes())
@@ -121,6 +126,39 @@ func renderEntities(pkgName string, selfPkg bool, classes []ClassSchema) ([]byte
 		return nil, fmt.Errorf("format generated entities: %w\n%s", err, buf.String())
 	}
 	return formatted, nil
+}
+
+func requiredEntityImports(classes []ClassSchema, selfPkg bool) (needsJSON, needsItop bool) {
+	for _, cls := range classes {
+		for _, attr := range cls.Attributes {
+			if attr.Kind == KindRaw {
+				needsJSON = true
+			}
+			if attr.Kind == KindInt && !selfPkg {
+				needsItop = true
+			}
+		}
+	}
+	return needsJSON, needsItop
+}
+
+func writeEntityDecl(buf *bytes.Buffer, cls ClassSchema, itopPrefix, jsonPrefix string) {
+	fmt.Fprintf(buf, "// %s represents the iTop %s class.\n", cls.GoName, cls.ClassName)
+	fmt.Fprintf(buf, "type %s struct {\n", cls.GoName)
+	for _, attr := range cls.Attributes {
+		writeAttributeField(buf, attr.GoName, attr.JSONName, attr.Kind, itopPrefix, jsonPrefix)
+	}
+	buf.WriteString("}\n\n")
+	writeClassNameMethod(buf, cls.GoName, cls.ClassName)
+}
+
+func writeAttributeField(buf *bytes.Buffer, goName, jsonName string, kind FieldKind, itopPrefix, jsonPrefix string) {
+	fmt.Fprintf(buf, "\t%s %s `json:\"%s,omitempty\"`\n", goName, kind.GoTypeWithPrefixes(itopPrefix, jsonPrefix), jsonName)
+}
+
+func writeClassNameMethod(buf *bytes.Buffer, goName, className string) {
+	fmt.Fprintf(buf, "// ClassName returns the iTop class name %q.\n", className)
+	fmt.Fprintf(buf, "func (%s) ClassName() string { return %q }\n\n", goName, className)
 }
 
 func detectPackageName(dir string) string {

@@ -20,6 +20,12 @@ const (
 // GoType returns the Go type expression for this FieldKind.
 // When itopPrefix is non-empty (outside package itop), integer attributes use "<itopPrefix>Int".
 func (k FieldKind) GoType(itopPrefix string) string {
+	return k.GoTypeWithPrefixes(itopPrefix, "json.")
+}
+
+// GoTypeWithPrefixes returns the Go type expression using explicit package selector prefixes
+// for go-itop and encoding/json (each including any trailing dot, or empty for dot/self imports).
+func (k FieldKind) GoTypeWithPrefixes(itopPrefix, jsonPrefix string) string {
 	switch k {
 	case KindInt:
 		return itopPrefix + "Int"
@@ -28,7 +34,7 @@ func (k FieldKind) GoType(itopPrefix string) string {
 	case KindBool:
 		return "bool"
 	case KindRaw:
-		return "json.RawMessage"
+		return jsonPrefix + "RawMessage"
 	default:
 		return "string"
 	}

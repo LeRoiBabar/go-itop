@@ -44,39 +44,9 @@ type importSpec struct {
 
 func generateFromDir(dir string, opts options) ([]byte, error) {
 	fset := token.NewFileSet()
-	entries, err := os.ReadDir(dir)
+	pkgName, parsedFiles, err := parsePackageFiles(fset, dir)
 	if err != nil {
-		return nil, fmt.Errorf("read directory %s: %w", dir, err)
-	}
-
-	var pkgName string
-	parsedFiles := make(map[string]*ast.File)
-	for _, entry := range entries {
-		if entry.IsDir() {
-			continue
-		}
-		name := entry.Name()
-		if !strings.HasSuffix(name, ".go") ||
-			strings.HasSuffix(name, "_test.go") ||
-			strings.HasSuffix(name, "_itop_gen.go") {
-			continue
-		}
-
-		fullPath := filepath.Join(dir, name)
-		af, err := parser.ParseFile(fset, fullPath, nil, parser.ParseComments)
-		if err != nil {
-			return nil, fmt.Errorf("parse %s: %w", fullPath, err)
-		}
-		if pkgName == "" {
-			pkgName = af.Name.Name
-		} else if pkgName != af.Name.Name {
-			continue
-		}
-		parsedFiles[name] = af
-	}
-
-	if pkgName == "" {
-		return nil, fmt.Errorf("no Go source files found in %s", dir)
+		return nil, err
 	}
 
 	entityClasses := collectClassNameReceivers(parsedFiles)
@@ -109,6 +79,53 @@ func generateFromDir(dir string, opts options) ([]byte, error) {
 
 	selfPkg := isSelfPackage(dir, pkgName)
 	return renderCode(pkgName, selfPkg, entities, fileImports)
+}
+
+func parsePackageFiles(fset *token.FileSet, dir string) (string, map[string]*ast.File, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return "", nil, fmt.Errorf("read directory %s: %w", dir, err)
+	}
+
+	var pkgName string
+	parsedFiles := make(map[string]*ast.File)
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if !strings.HasSuffix(name, ".go") ||
+			strings.HasSuffix(name, "_test.go") ||
+			strings.HasSuffix(name, "_itop_gen.go") {
+			continue
+		}
+
+		fullPath := filepath.Join(dir, name)
+		af, err := parser.ParseFile(fset, fullPath, nil, parser.ParseComments)
+		if err != nil {
+			return "", nil, fmt.Errorf("parse %s: %w", fullPath, err)
+		}
+		if pkgName == "" {
+			pkgName = af.Name.Name
+		} else if pkgName != af.Name.Name {
+			continue
+		}
+		parsedFiles[name] = af
+	}
+
+	if pkgName == "" {
+		return "", nil, fmt.Errorf("no Go source files found in %s", dir)
+	}
+	return pkgName, parsedFiles, nil
+}
+
+func collectDirClassNameReceivers(dir string) (map[string]struct{}, error) {
+	fset := token.NewFileSet()
+	_, parsedFiles, err := parsePackageFiles(fset, dir)
+	if err != nil {
+		return nil, err
+	}
+	return collectClassNameReceivers(parsedFiles), nil
 }
 
 func collectClassNameReceivers(files map[string]*ast.File) map[string]struct{} {

@@ -548,3 +548,212 @@ func TestRunCLI_RemoteGenerationExternalPackageNamedItop(t *testing.T) {
 	}
 }
 
+func TestRunCLI_RemoteReplaceDefaultsTrue(t *testing.T) {
+	t.Parallel()
+
+	srv := newMockITopServer(t, func(req map[string]any) any {
+		return map[string]any{
+			"code":    0,
+			"message": "Found: 1",
+			"objects": map[string]any{
+				"Server::1": map[string]any{
+					"code":    0,
+					"message": "",
+					"class":   "Server",
+					"key":     1,
+					"fields": map[string]any{
+						"name": "app-01",
+					},
+				},
+			},
+		}
+	})
+	defer srv.Close()
+
+	dir := filepath.Join(t.TempDir(), "custommodels")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("MkdirAll() error: %v", err)
+	}
+
+	existingPath := filepath.Join(dir, "entities.go")
+	existingSrc := `package custommodels
+
+type Organization struct {
+	Name string ` + "`json:\"name,omitempty\"`" + `
+}
+
+func (Organization) ClassName() string { return "Organization" }
+`
+	if err := os.WriteFile(existingPath, []byte(existingSrc), 0o600); err != nil {
+		t.Fatalf("WriteFile() error: %v", err)
+	}
+
+	var errBuf strings.Builder
+	err := run([]string{
+		"-url", srv.URL,
+		"-token", "secret",
+		"-classes", "Server",
+		"-dir", dir,
+		"-out", "entities.go",
+	}, &errBuf)
+	if err != nil {
+		t.Fatalf("run() error: %v (stderr: %s)", err, errBuf.String())
+	}
+
+	gotBytes, err := os.ReadFile(existingPath)
+	if err != nil {
+		t.Fatalf("ReadFile() error: %v", err)
+	}
+	got := string(gotBytes)
+	if strings.Contains(got, "Organization") {
+		t.Fatalf("expected -replace default (true) to overwrite Organization:\n%s", got)
+	}
+	if !strings.Contains(got, "type Server struct") {
+		t.Fatalf("expected Server struct in output:\n%s", got)
+	}
+}
+
+func TestRunCLI_RemoteReplaceFalseMergesEntities(t *testing.T) {
+	t.Parallel()
+
+	srv := newMockITopServer(t, func(req map[string]any) any {
+		className, _ := req["class"].(string)
+		switch className {
+		case "Server":
+			return map[string]any{
+				"code":    0,
+				"message": "Found: 1",
+				"objects": map[string]any{
+					"Server::1": map[string]any{
+						"code":    0,
+						"message": "",
+						"class":   "Server",
+						"key":     1,
+						"fields": map[string]any{
+							"name":          "app-01",
+							"org_id":        "1",
+							"priority":      "2",
+							"contacts_list": []any{},
+						},
+					},
+				},
+			}
+		case "VirtualMachine":
+			return map[string]any{
+				"code":    0,
+				"message": "Found: 1",
+				"objects": map[string]any{
+					"VirtualMachine::10": map[string]any{
+						"code":    0,
+						"message": "",
+						"class":   "VirtualMachine",
+						"key":     10,
+						"fields": map[string]any{
+							"name":           "vm-01",
+							"virtualhost_id": "1",
+						},
+					},
+				},
+			}
+		default:
+			t.Fatalf("unexpected class requested: %v", className)
+			return nil
+		}
+	})
+	defer srv.Close()
+
+	dir := filepath.Join(t.TempDir(), "custommodels")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("MkdirAll() error: %v", err)
+	}
+
+	existingPath := filepath.Join(dir, "entities.go")
+	existingSrc := `package custommodels
+
+//go:generate go run github.com/LeRoiBabar/go-itop/cmd/itopgen
+
+// Organization is kept during merge.
+type Organization struct {
+	Name string ` + "`json:\"name,omitempty\"`" + `
+}
+
+func (Organization) ClassName() string { return "Organization" }
+
+// Server keeps manual field customizations.
+type Server struct {
+	Name      string ` + "`json:\"name,omitempty\"`" + `
+	Priority  int    ` + "`json:\"priority,omitempty\"`" + `
+	LocalNote string ` + "`json:\"-\"`" + `
+}
+
+func (Server) ClassName() string { return "Server" }
+
+func HelperLabel() string { return "custom" }
+`
+	if err := os.WriteFile(existingPath, []byte(existingSrc), 0o600); err != nil {
+		t.Fatalf("WriteFile() error: %v", err)
+	}
+
+	var errBuf strings.Builder
+	err := run([]string{
+		"-url", srv.URL,
+		"-token", "secret",
+		"-classes", "Server,VirtualMachine",
+		"-dir", dir,
+		"-out", "entities.go",
+		"-replace=false",
+	}, &errBuf)
+	if err != nil {
+		t.Fatalf("run() error: %v (stderr: %s)", err, errBuf.String())
+	}
+
+	gotBytes, err := os.ReadFile(existingPath)
+	if err != nil {
+		t.Fatalf("ReadFile(entities.go) error: %v", err)
+	}
+	got := string(gotBytes)
+	normalized := strings.Join(strings.Fields(got), " ")
+
+	for _, want := range []string{
+		"package custommodels",
+		`"encoding/json"`,
+		`"github.com/LeRoiBabar/go-itop"`,
+		"type Organization struct",
+		"func HelperLabel() string",
+		"Priority int `json:\"priority,omitempty\"`",
+		"LocalNote string `json:\"-\"`",
+		"OrgID itop.Int `json:\"org_id,omitempty\"`",
+		"ContactsList json.RawMessage `json:\"contacts_list,omitempty\"`",
+		"type VirtualMachine struct",
+		"VirtualhostID itop.Int `json:\"virtualhost_id,omitempty\"`",
+		`func (VirtualMachine) ClassName() string { return "VirtualMachine" }`,
+	} {
+		if !strings.Contains(normalized, strings.Join(strings.Fields(want), " ")) {
+			t.Errorf("merged entities.go missing %q\n--- got ---\n%s", want, got)
+		}
+	}
+
+	if strings.Count(got, "//go:generate") != 1 {
+		t.Errorf("expected exactly 1 //go:generate directive\n--- got ---\n%s", got)
+	}
+
+	genBytes, err := os.ReadFile(filepath.Join(dir, "entities_itop_gen.go"))
+	if err != nil {
+		t.Fatalf("ReadFile(entities_itop_gen.go) error: %v", err)
+	}
+	genNorm := strings.Join(strings.Fields(string(genBytes)), " ")
+	for _, want := range []string{
+		"type OrganizationPatch struct",
+		"type ServerPatch struct",
+		"Priority *int `json:\"priority,omitempty\"`",
+		"OrgID *itop.Int `json:\"org_id,omitempty\"`",
+		"type VirtualMachinePatch struct",
+		"var VirtualMachineFields = struct",
+	} {
+		if !strings.Contains(genNorm, strings.Join(strings.Fields(want), " ")) {
+			t.Errorf("entities_itop_gen.go missing %q\n--- got ---\n%s", want, string(genBytes))
+		}
+	}
+}
+
+

@@ -56,6 +56,7 @@ func run(args []string, errOut io.Writer) error {
 		pkgFlag         = fs.String("pkg", "", "Go package name for remotely generated entities (auto-detected if empty)")
 		sampleLimitFlag = fs.Int("sample-limit", defaultSampleLimit, "maximum records sampled per class via core/get")
 		discoverFlag    = fs.Bool("discover", false, "group sampled objects by concrete subclass (useful for abstract classes like FunctionalCI)")
+		replaceFlag     = fs.Bool("replace", true, "replace existing output file when importing entities (set -replace=false to merge)")
 		timeoutFlag     = fs.Duration("timeout", defaultRemoteTimeout, "HTTP request timeout for remote iTop introspection")
 	)
 	if err := fs.Parse(args); err != nil {
@@ -83,6 +84,7 @@ func run(args []string, errOut io.Writer) error {
 			pkgName:            *pkgFlag,
 			sampleLimit:        *sampleLimitFlag,
 			discover:           *discoverFlag,
+			replace:            *replaceFlag,
 			timeout:            *timeoutFlag,
 		})
 	}
@@ -125,6 +127,7 @@ type remoteCLIParams struct {
 	pkgName            string
 	sampleLimit        int
 	discover           bool
+	replace            bool
 	timeout            time.Duration
 }
 
@@ -178,6 +181,7 @@ func executeRemoteWithVersion(p remoteCLIParams, outPath, apiVersion string) err
 		pkgName:      p.pkgName,
 		classes:      splitCSV(p.classesRaw),
 		introspector: introspector,
+		replace:      p.replace,
 	})
 }
 
