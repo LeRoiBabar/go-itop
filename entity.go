@@ -76,6 +76,14 @@ func NewID(id int64) ID {
 	}
 }
 
+// NewStringID constructs a string-backed iTop ID (such as "42" or "Person::42").
+func NewStringID(id string) ID {
+	return ID{
+		raw:   id,
+		isNum: false,
+	}
+}
+
 // String returns the string representation of the ID.
 func (id ID) String() string {
 	return id.raw
@@ -155,9 +163,19 @@ func All() Key {
 	return Key{isAll: true}
 }
 
-// ByID selects a single iTop object by its numeric primary key.
-func ByID[I ~int | ~int64](id I) Key {
-	b, err := json.Marshal(int64(id))
+// ByID selects a single iTop object by its primary key (numeric ID, string key, or [ID]).
+func ByID[I ~int | ~int64 | ~string | ID](id I) Key {
+	if idVal, ok := any(id).(ID); ok {
+		if idVal.IsZero() {
+			return Key{err: errors.New("itop: id must not be empty")}
+		}
+		b, err := json.Marshal(idVal)
+		return Key{raw: b, err: err}
+	}
+	b, err := json.Marshal(id)
+	if err == nil && bytes.Equal(b, []byte(`""`)) {
+		return Key{err: errors.New("itop: id must not be empty")}
+	}
 	return Key{raw: b, err: err}
 }
 

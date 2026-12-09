@@ -117,6 +117,49 @@ func TestID_IsZero(t *testing.T) {
 	}
 }
 
+func TestNewStringID(t *testing.T) {
+	t.Parallel()
+
+	strID := itop.NewStringID("Person::42")
+	if strID.IsZero() {
+		t.Error("expected non-empty NewStringID to report IsZero() == false")
+	}
+	if strID.String() != "Person::42" {
+		t.Errorf("String() = %q, want %q", strID.String(), "Person::42")
+	}
+	if _, err := strID.Int64(); err == nil {
+		t.Error("expected Int64() to fail for non-numeric string ID")
+	}
+	b, err := json.Marshal(strID)
+	if err != nil {
+		t.Fatalf("MarshalJSON() error: %v", err)
+	}
+	if string(b) != `"Person::42"` {
+		t.Errorf("MarshalJSON() = %s, want %q", string(b), `"Person::42"`)
+	}
+
+	numStrID := itop.NewStringID("42")
+	n, err := numStrID.Int64()
+	if err != nil {
+		t.Fatalf("Int64() unexpected error: %v", err)
+	}
+	if n != 42 {
+		t.Errorf("Int64() = %d, want 42", n)
+	}
+	b, err = json.Marshal(numStrID)
+	if err != nil {
+		t.Fatalf("MarshalJSON() error: %v", err)
+	}
+	if string(b) != `"42"` {
+		t.Errorf("MarshalJSON() = %s, want %q", string(b), `"42"`)
+	}
+
+	emptyID := itop.NewStringID("")
+	if !emptyID.IsZero() {
+		t.Error("expected NewStringID(\"\") to report IsZero() == true")
+	}
+}
+
 func TestKey_MarshalJSON(t *testing.T) {
 	t.Parallel()
 
@@ -135,6 +178,36 @@ func TestKey_MarshalJSON(t *testing.T) {
 			name:     "by numeric ID",
 			key:      itop.ByID(15),
 			wantJSON: `15`,
+		},
+		{
+			name:     "by string ID",
+			key:      itop.ByID("42"),
+			wantJSON: `"42"`,
+		},
+		{
+			name:     "by composite string ID",
+			key:      itop.ByID("Person::42"),
+			wantJSON: `"Person::42"`,
+		},
+		{
+			name:     "by numeric itop.ID",
+			key:      itop.ByID(itop.NewID(15)),
+			wantJSON: `15`,
+		},
+		{
+			name:     "by string itop.ID",
+			key:      itop.ByID(itop.NewStringID("42")),
+			wantJSON: `"42"`,
+		},
+		{
+			name:    "empty string ID fails validation",
+			key:     itop.ByID(""),
+			wantErr: true,
+		},
+		{
+			name:    "zero itop.ID fails validation",
+			key:     itop.ByID(itop.ID{}),
+			wantErr: true,
 		},
 		{
 			name:     "by OQL query",
