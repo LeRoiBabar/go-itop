@@ -293,6 +293,28 @@ Running `go generate ./...` automatically creates `<file>_itop_gen.go` containin
 - `CustomRackPatch` (pointer fields for partial updates and `ByFilter`)
 - `CustomRackFields` (compile-time checked `itop.Field` descriptors for `WithSelectedFields`)
 
+### Generating Entities Directly from an iTop Server
+
+You can also bootstrap entity structs directly from a live iTop instance via `core/get` (`output_fields: "*+"`) sampling—generating both the `Entity` structs and their `*_itop_gen.go` descriptors in one pass:
+
+```bash
+go run github.com/LeRoiBabar/go-itop/cmd/itopgen \
+  -url https://itop.example.com \
+  -token "$ITOP_TOKEN" \
+  -classes CustomRack,Server \
+  -pkg cmdb \
+  -dir ./cmdb \
+  -out custom_entities.go
+```
+
+Available remote flags:
+- `-url`: iTop base URL (enables remote introspection mode)
+- `-token` / `-user` & `-pwd`: REST credentials (also reads `ITOP_TOKEN`, `ITOP_USER`, `ITOP_PASSWORD` env vars)
+- `-classes`: comma-separated list of iTop classes to sample (each class requires at least 1 existing record in iTop)
+- `-sample-limit`: max sampled objects per class to infer types (default `5`)
+- `-discover`: group sampled objects by concrete subclass (`Object.Class`, useful when querying abstract classes such as `FunctionalCI`)
+- `-pkg`, `-dir`, `-out`, `-api-version`: output package, directory, filename, and REST API version (default `"1.3"`)
+
 Then wrap it with a repository:
 
 ```go
