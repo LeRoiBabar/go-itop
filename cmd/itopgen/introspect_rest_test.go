@@ -474,3 +474,77 @@ func TestRunCLI_DefaultsToAPIVersion14AndFallsBackTo13(t *testing.T) {
 		t.Fatalf("expected version probe [1.4 1.3], got %v", seenVersions)
 	}
 }
+
+func TestRunCLI_RemoteGenerationExternalPackageNamedItop(t *testing.T) {
+	t.Parallel()
+
+	srv := newMockITopServer(t, func(req map[string]any) any {
+		return map[string]any{
+			"code":    0,
+			"message": "Found: 1",
+			"objects": map[string]any{
+				"Server::1": map[string]any{
+					"code":    0,
+					"message": "",
+					"class":   "Server",
+					"key":     1,
+					"fields": map[string]any{
+						"name":   "app-01",
+						"org_id": "1",
+					},
+				},
+			},
+		}
+	})
+	defer srv.Close()
+
+	dir := filepath.Join(t.TempDir(), "itop")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("MkdirAll() error: %v", err)
+	}
+
+	var errBuf strings.Builder
+	err := run([]string{
+		"-url", srv.URL,
+		"-token", "secret",
+		"-classes", "Server",
+		"-dir", dir,
+		"-out", "servers.go",
+	}, &errBuf)
+	if err != nil {
+		t.Fatalf("run() error: %v (stderr: %s)", err, errBuf.String())
+	}
+
+	entityBytes, err := os.ReadFile(filepath.Join(dir, "servers.go"))
+	if err != nil {
+		t.Fatalf("ReadFile(servers.go) error: %v", err)
+	}
+	entitySrc := string(entityBytes)
+	for _, want := range []string{
+		"package itop",
+		`"github.com/LeRoiBabar/go-itop"`,
+		"OrgID itop.Int",
+	} {
+		if !strings.Contains(strings.Join(strings.Fields(entitySrc), " "), strings.Join(strings.Fields(want), " ")) {
+			t.Errorf("servers.go missing %q\n--- got ---\n%s", want, entitySrc)
+		}
+	}
+
+	genBytes, err := os.ReadFile(filepath.Join(dir, "servers_itop_gen.go"))
+	if err != nil {
+		t.Fatalf("ReadFile(servers_itop_gen.go) error: %v", err)
+	}
+	genSrc := string(genBytes)
+	for _, want := range []string{
+		"package itop",
+		`"github.com/LeRoiBabar/go-itop"`,
+		"OrgID *itop.Int",
+		"Name itop.Field[Server, string]",
+		`OrgID: itop.NewField[Server, itop.Int]("org_id"),`,
+	} {
+		if !strings.Contains(strings.Join(strings.Fields(genSrc), " "), strings.Join(strings.Fields(want), " ")) {
+			t.Errorf("servers_itop_gen.go missing %q\n--- got ---\n%s", want, genSrc)
+		}
+	}
+}
+

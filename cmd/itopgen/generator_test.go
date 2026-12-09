@@ -84,6 +84,9 @@ func TestGenerate_SelfPackageOmitsItopImport(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module github.com/LeRoiBabar/go-itop\n\ngo 1.27\n"), 0o600); err != nil {
+		t.Fatalf("WriteFile(go.mod) error: %v", err)
+	}
 	src := `package itop
 
 type Demo struct {
@@ -107,6 +110,133 @@ func (Demo) ClassName() string { return "Demo" }
 	}
 	if !strings.Contains(got, "Title Field[Demo, string]") {
 		t.Errorf("expected unqualified Field[Demo, string], got:\n%s", got)
+	}
+}
+
+func TestGenerate_ExternalPackageNamedItopIncludesItopImport(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		goMod string
+		sub   string
+	}{
+		{
+			name:  "external module root named itop",
+			goMod: "module github.com/acme/cmdb\n\ngo 1.27\n",
+			sub:   ".",
+		},
+		{
+			name:  "external module subpackage named itop",
+			goMod: "module github.com/acme/app\n\ngo 1.27\n",
+			sub:   filepath.Join("internal", "itop"),
+		},
+		{
+			name: "no go.mod present",
+			sub:  "itop",
+		},
+		{
+			name:  "subpackage named itop inside go-itop module",
+			goMod: "module github.com/LeRoiBabar/go-itop\n\ngo 1.27\n",
+			sub:   filepath.Join("internal", "itop"),
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			if tc.goMod != "" {
+				if err := os.WriteFile(filepath.Join(root, "go.mod"), []byte(tc.goMod), 0o600); err != nil {
+					t.Fatalf("WriteFile(go.mod) error: %v", err)
+				}
+			}
+
+			pkgDir := filepath.Join(root, tc.sub)
+			if err := os.MkdirAll(pkgDir, 0o755); err != nil {
+				t.Fatalf("MkdirAll() error: %v", err)
+			}
+
+			src := `package itop
+
+import "github.com/LeRoiBabar/go-itop"
+
+type Demo struct {
+	Title string   ` + "`json:\"title,omitempty\"`" + `
+	OrgID itop.Int ` + "`json:\"org_id,omitempty\"`" + `
+}
+
+func (Demo) ClassName() string { return "Demo" }
+`
+			if err := os.WriteFile(filepath.Join(pkgDir, "demo.go"), []byte(src), 0o600); err != nil {
+				t.Fatalf("WriteFile(demo.go) error: %v", err)
+			}
+
+			out, err := generateFromDir(pkgDir, options{file: "demo.go"})
+			if err != nil {
+				t.Fatalf("generateFromDir() error: %v", err)
+			}
+
+			got := string(out)
+			normalized := strings.Join(strings.Fields(got), " ")
+			checks := []string{
+				`"github.com/LeRoiBabar/go-itop"`,
+				"OrgID *itop.Int",
+				"Title itop.Field[Demo, string]",
+				"OrgID itop.Field[Demo, itop.Int]",
+				`Title: itop.NewField[Demo, string]("title"),`,
+				`OrgID: itop.NewField[Demo, itop.Int]("org_id"),`,
+			}
+			for _, want := range checks {
+				if !strings.Contains(normalized, want) {
+					t.Errorf("generated output missing %q\n--- got ---\n%s", want, got)
+				}
+			}
+		})
+	}
+}
+
+func TestGenerate_ReusesAliasedGoItopAndAvoidsImportConflict(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	src := `package models
+
+import (
+	"example.com/other/itop"
+	goitop "github.com/LeRoiBabar/go-itop"
+)
+
+type Custom struct {
+	OrgID goitop.Int ` + "`json:\"org_id,omitempty\"`" + `
+	Meta  itop.Meta  ` + "`json:\"meta,omitempty\"`" + `
+}
+
+func (Custom) ClassName() string { return "Custom" }
+`
+	if err := os.WriteFile(filepath.Join(dir, "custom.go"), []byte(src), 0o600); err != nil {
+		t.Fatalf("WriteFile() error: %v", err)
+	}
+
+	out, err := generateFromDir(dir, options{file: "custom.go"})
+	if err != nil {
+		t.Fatalf("generateFromDir() error: %v", err)
+	}
+
+	got := string(out)
+	normalized := strings.Join(strings.Fields(got), " ")
+	checks := []string{
+		`"example.com/other/itop"`,
+		`goitop "github.com/LeRoiBabar/go-itop"`,
+		`OrgID goitop.Field[Custom, goitop.Int]`,
+		`Meta goitop.Field[Custom, itop.Meta]`,
+		`OrgID: goitop.NewField[Custom, goitop.Int]("org_id"),`,
+	}
+	for _, want := range checks {
+		if !strings.Contains(normalized, want) {
+			t.Errorf("generated output missing %q\n--- got ---\n%s", want, got)
+		}
 	}
 }
 
