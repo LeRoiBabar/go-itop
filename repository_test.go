@@ -12,6 +12,7 @@ import (
 // a clean Hexagonal domain port interface without leaking generics into interfaces.
 type ticketPort interface {
 	Get(ctx context.Context, key itop.Key, opts ...itop.GetOption) ([]itop.Object[testTicket], error)
+	GetAll(ctx context.Context, opts ...itop.GetOption) ([]itop.Object[testTicket], error)
 	GetOne(ctx context.Context, key itop.Key, opts ...itop.GetOption) (*itop.Object[testTicket], error)
 	Create(ctx context.Context, entity testTicket, opts ...itop.WriteOption) (*itop.Object[testTicket], error)
 	Delete(ctx context.Context, key itop.Key, opts ...itop.DeleteOption) ([]itop.DeletedObject, error)
@@ -92,6 +93,11 @@ func TestRepository_CRUDAndGo127GenericMethods(t *testing.T) {
 	list, err := port.Get(ctx, itop.ByOQL("SELECT UserRequest"))
 	if err != nil || len(list) != 1 || list[0].Fields.Ref != "R-42" {
 		t.Fatalf("repo.Get() = (%+v, %v)", list, err)
+	}
+
+	all, err := port.GetAll(ctx)
+	if err != nil || len(all) != 1 || all[0].Fields.Ref != "R-42" {
+		t.Fatalf("repo.GetAll() = (%+v, %v)", all, err)
 	}
 
 	one, err := port.GetOne(ctx, itop.ByID(42))

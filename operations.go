@@ -81,7 +81,25 @@ func marshalOptionalFields[P any](patch P) (json.RawMessage, error) {
 	return json.RawMessage(trimmed), nil
 }
 
+func resolveOutputFields[T Entity](explicit string, useStruct bool) string {
+	if useStruct {
+		return structOutputFields[T]()
+	}
+	return explicit
+}
+
+func validateNonGetKey(key Key) error {
+	if key.IsZero() {
+		return errors.New("itop: key must not be empty")
+	}
+	if key.isAll {
+		return errors.New("itop: All() key is only supported on Get; use ByOQL for bulk writes or deletes")
+	}
+	return nil
+}
+
 // Get executes core/get to retrieve iTop objects of type T matching key.
+// Use All() or GetAll to retrieve all objects of type T without filtering.
 func (c *Client) Get[T Entity](ctx context.Context, key Key, opts ...GetOption) ([]Object[T], error) {
 	cls, err := classNameOf[T]()
 	if err != nil {
@@ -89,6 +107,9 @@ func (c *Client) Get[T Entity](ctx context.Context, key Key, opts ...GetOption) 
 	}
 	if key.IsZero() {
 		return nil, errors.New("itop: key must not be empty")
+	}
+	if key.isAll {
+		key = ByOQL("SELECT " + cls)
 	}
 
 	var cfg getConfig
@@ -112,7 +133,7 @@ func (c *Client) Get[T Entity](ctx context.Context, key Key, opts ...GetOption) 
 		Operation:    "core/get",
 		Class:        cls,
 		Key:          key,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[T](cfg.outputFields, cfg.useStructFields),
 		Limit:        cfg.limit,
 		Page:         cfg.page,
 	}
@@ -122,6 +143,12 @@ func (c *Client) Get[T Entity](ctx context.Context, key Key, opts ...GetOption) 
 		return nil, err
 	}
 	return decodeObjects[T]("core/get", rawResp)
+}
+
+// GetAll executes core/get without a filter ("SELECT <Class>") to retrieve all
+// objects of type T (subject to optional pagination via WithPagination).
+func (c *Client) GetAll[T Entity](ctx context.Context, opts ...GetOption) ([]Object[T], error) {
+	return c.Get[T](ctx, All(), opts...)
 }
 
 // GetOne executes core/get and returns the single matching object of type T.
@@ -152,7 +179,7 @@ func (c *Client) Create[T Entity](ctx context.Context, entity T, opts ...WriteOp
 		Operation:    "core/create",
 		Comment:      cfg.comment,
 		Class:        cls,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[T](cfg.outputFields, cfg.useStructFields),
 		Fields:       entity,
 	}
 
@@ -168,14 +195,14 @@ func (c *Client) Create[T Entity](ctx context.Context, entity T, opts ...WriteOp
 }
 
 // Update executes core/update to modify fields on iTop objects of type T matching key.
-// The patch parameter P may be a typed patch struct with pointer fields or *itop.Fields.
+// The patch parameter P may be a generated/typed patch struct with pointer fields or *itop.Fields.
 func (c *Client) Update[T Entity, P any](ctx context.Context, key Key, patch P, opts ...WriteOption) ([]Object[T], error) {
 	cls, err := classNameOf[T]()
 	if err != nil {
 		return nil, err
 	}
-	if key.IsZero() {
-		return nil, errors.New("itop: key must not be empty")
+	if err := validateNonGetKey(key); err != nil {
+		return nil, err
 	}
 
 	rawFields, err := marshalOptionalFields(patch)
@@ -199,7 +226,7 @@ func (c *Client) Update[T Entity, P any](ctx context.Context, key Key, patch P, 
 		Comment:      cfg.comment,
 		Class:        cls,
 		Key:          key,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[T](cfg.outputFields, cfg.useStructFields),
 		Fields:       rawFields,
 	}
 
@@ -217,8 +244,8 @@ func (c *Client) Delete[T Entity](ctx context.Context, key Key, opts ...DeleteOp
 	if err != nil {
 		return nil, err
 	}
-	if key.IsZero() {
-		return nil, errors.New("itop: key must not be empty")
+	if err := validateNonGetKey(key); err != nil {
+		return nil, err
 	}
 
 	var cfg deleteConfig
@@ -272,8 +299,8 @@ func (c *Client) ApplyStimulus[T Entity, P any](ctx context.Context, key Key, st
 	if err != nil {
 		return nil, err
 	}
-	if key.IsZero() {
-		return nil, errors.New("itop: key must not be empty")
+	if err := validateNonGetKey(key); err != nil {
+		return nil, err
 	}
 	if stimulus == "" {
 		return nil, errors.New("itop: stimulus must not be empty")
@@ -299,7 +326,7 @@ func (c *Client) ApplyStimulus[T Entity, P any](ctx context.Context, key Key, st
 		Class:        cls,
 		Key:          key,
 		Stimulus:     stimulus,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[T](cfg.outputFields, cfg.useStructFields),
 		Fields:       rawFields,
 	}
 
@@ -321,8 +348,8 @@ func (c *Client) GetRelated[Source Entity, Target Entity](ctx context.Context, k
 	if err != nil {
 		return nil, err
 	}
-	if key.IsZero() {
-		return nil, errors.New("itop: key must not be empty")
+	if err := validateNonGetKey(key); err != nil {
+		return nil, err
 	}
 	if relation == "" {
 		return nil, errors.New("itop: relation must not be empty")
@@ -355,7 +382,7 @@ func (c *Client) GetRelated[Source Entity, Target Entity](ctx context.Context, k
 		Depth:        cfg.depth,
 		Direction:    cfg.direction,
 		Redundancy:   cfg.redundancy,
-		OutputFields: cfg.outputFields,
+		OutputFields: resolveOutputFields[Target](cfg.outputFields, cfg.useStructFields),
 	}
 
 	rawResp, err := c.execute(ctx, "core/get_related", req)

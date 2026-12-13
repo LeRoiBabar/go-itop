@@ -658,3 +658,68 @@ func TestClient_CallRaw(t *testing.T) {
 		t.Errorf("Result = %q, want pong", resp.Result)
 	}
 }
+
+func TestClient_GetAll_And_AllKey(t *testing.T) {
+	t.Parallel()
+
+	t.Run("GetAll sends SELECT <Class>", func(t *testing.T) {
+		t.Parallel()
+
+		client := newTestServerClient(t, func(t *testing.T, payload map[string]json.RawMessage) string {
+			assertJSONFieldString(t, payload, "operation", "core/get")
+			assertJSONFieldString(t, payload, "class", "Person")
+			assertJSONFieldString(t, payload, "key", "SELECT Person")
+			assertJSONFieldString(t, payload, "output_fields", "first_name, name, email")
+			return `{
+				"code": 0,
+				"message": "Found: 1",
+				"objects": {
+					"Person::1": {"code": 0, "class": "Person", "key": 1, "fields": {"first_name": "Ada"}}
+				}
+			}`
+		})
+
+		got, err := client.GetAll[testPerson](context.Background(), itop.WithStructFields())
+		if err != nil {
+			t.Fatalf("GetAll() error: %v", err)
+		}
+		if len(got) != 1 || got[0].Fields.FirstName != "Ada" {
+			t.Errorf("unexpected GetAll() result: %+v", got)
+		}
+	})
+
+	t.Run("Get with All() sends SELECT <Class>", func(t *testing.T) {
+		t.Parallel()
+
+		client := newTestServerClient(t, func(t *testing.T, payload map[string]json.RawMessage) string {
+			assertJSONFieldString(t, payload, "key", "SELECT Person")
+			return `{"code": 0, "message": "Found: 0", "objects": {}}`
+		})
+
+		if _, err := client.Get[testPerson](context.Background(), itop.All()); err != nil {
+			t.Fatalf("Get(All()) error: %v", err)
+		}
+	})
+
+	t.Run("All() is rejected on Update, Delete, ApplyStimulus, and GetRelated", func(t *testing.T) {
+		t.Parallel()
+
+		client := newTestServerClient(t, func(t *testing.T, _ map[string]json.RawMessage) string {
+			t.Fatal("server should not be called when All() is passed to non-Get operations")
+			return ""
+		})
+
+		if _, err := client.Update[testPerson](context.Background(), itop.All(), testPersonPatch{Email: itop.Ptr("x@y.z")}); err == nil {
+			t.Error("expected Update(All()) to fail")
+		}
+		if _, err := client.Delete[testPerson](context.Background(), itop.All()); err == nil {
+			t.Error("expected Delete(All()) to fail")
+		}
+		if _, err := client.ApplyStimulus[testTicket](context.Background(), itop.All(), "ev_close", itop.NoFields()); err == nil {
+			t.Error("expected ApplyStimulus(All()) to fail")
+		}
+		if _, err := client.GetRelated[testServer, testFunctionalCI](context.Background(), itop.All(), "impacts"); err == nil {
+			t.Error("expected GetRelated(All()) to fail")
+		}
+	})
+}

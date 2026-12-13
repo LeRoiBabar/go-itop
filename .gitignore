@@ -1,0 +1,22 @@
+# Binaries and build artifacts
+/itopgen
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test and coverage outputs
+*.test
+*.out
+coverage.txt
+
+# Local environment files and secrets
+.env
+.env.*
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp

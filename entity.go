@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // Entity must be implemented by Go structs representing iTop CMDB or ITSM classes.
@@ -17,6 +18,47 @@ type Entity interface {
 // for partial updates (core/update or core/apply_stimulus).
 func Ptr[T any](v T) *T {
 	return &v
+}
+
+// Int is an integer type that decodes from either JSON numbers or numeric JSON strings
+// (such as "15" or "0" returned by Combodo iTop's PHP backend for foreign keys).
+type Int int64
+
+// Int64 returns the underlying int64 value.
+func (n Int) Int64() int64 {
+	return int64(n)
+}
+
+// UnmarshalJSON decodes an Int from a JSON number, numeric string, empty string, or null.
+func (n *Int) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if bytes.Equal(trimmed, []byte("null")) {
+		*n = 0
+		return nil
+	}
+	if len(trimmed) > 0 && trimmed[0] == '"' {
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return fmt.Errorf("itop: invalid string int: %w", err)
+		}
+		s = strings.TrimSpace(s)
+		if s == "" {
+			*n = 0
+			return nil
+		}
+		v, err := strconv.ParseInt(s, 10, 64)
+		if err != nil {
+			return fmt.Errorf("itop: invalid integer string %q: %w", s, err)
+		}
+		*n = Int(v)
+		return nil
+	}
+	var v int64
+	if err := json.Unmarshal(trimmed, &v); err != nil {
+		return fmt.Errorf("itop: invalid integer: %w", err)
+	}
+	*n = Int(v)
+	return nil
 }
 
 // ID represents an iTop object identifier. Depending on the iTop version and
@@ -31,6 +73,14 @@ func NewID(id int64) ID {
 	return ID{
 		raw:   strconv.FormatInt(id, 10),
 		isNum: true,
+	}
+}
+
+// NewStringID constructs a string-backed iTop ID (such as "42" or "Person::42").
+func NewStringID(id string) ID {
+	return ID{
+		raw:   id,
+		isNum: false,
 	}
 }
 
@@ -102,13 +152,30 @@ func (id ID) MarshalJSON() ([]byte, error) {
 // Key identifies one or more iTop objects for core/get, core/update, core/delete,
 // core/apply_stimulus, and core/get_related.
 type Key struct {
-	raw json.RawMessage
-	err error
+	raw   json.RawMessage
+	err   error
+	isAll bool
 }
 
-// ByID selects a single iTop object by its numeric primary key.
-func ByID(id int64) Key {
+// All selects all objects of the target entity class (equivalent to "SELECT <Class>").
+// For safety, All is only supported on Get operations.
+func All() Key {
+	return Key{isAll: true}
+}
+
+// ByID selects a single iTop object by its primary key (numeric ID, string key, or [ID]).
+func ByID[I ~int | ~int64 | ~string | ID](id I) Key {
+	if idVal, ok := any(id).(ID); ok {
+		if idVal.IsZero() {
+			return Key{err: errors.New("itop: id must not be empty")}
+		}
+		b, err := json.Marshal(idVal)
+		return Key{raw: b, err: err}
+	}
 	b, err := json.Marshal(id)
+	if err == nil && bytes.Equal(b, []byte(`""`)) {
+		return Key{err: errors.New("itop: id must not be empty")}
+	}
 	return Key{raw: b, err: err}
 }
 
@@ -144,13 +211,16 @@ func ByFilter[P any](filter P) Key {
 
 // IsZero reports whether the Key has not been initialized.
 func (k Key) IsZero() bool {
-	return len(k.raw) == 0 && k.err == nil
+	return len(k.raw) == 0 && k.err == nil && !k.isAll
 }
 
 // MarshalJSON validates and encodes the Key into its iTop JSON representation.
 func (k Key) MarshalJSON() ([]byte, error) {
 	if k.err != nil {
 		return nil, k.err
+	}
+	if k.isAll {
+		return nil, errors.New("itop: All() key must be resolved via Get or GetAll")
 	}
 	if len(k.raw) == 0 {
 		return nil, errors.New("itop: key must not be empty")
