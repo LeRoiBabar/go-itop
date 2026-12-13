@@ -670,7 +670,7 @@ func TestRunCLI_RemoteReplaceFalseMergesEntities(t *testing.T) {
 	existingPath := filepath.Join(dir, "entities.go")
 	existingSrc := `package custommodels
 
-//go:generate go run github.com/LeRoiBabar/go-itop/cmd/itopgen
+` + "//go:generate go run github.com/LeRoiBabar/go-itop/cmd/itopgen" + `
 
 // Organization is kept during merge.
 type Organization struct {
@@ -755,5 +755,3 @@ func HelperLabel() string { return "custom" }
 		}
 	}
 }
-
-

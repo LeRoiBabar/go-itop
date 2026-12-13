@@ -51,8 +51,8 @@ type rawGetRequest struct {
 }
 
 type rawObjectsEnvelope struct {
-	Code    int                                                 `json:"code"`
-	Message string                                              `json:"message"`
+	Code    int                                                `json:"code"`
+	Message string                                             `json:"message"`
 	Objects map[string]itop.Object[map[string]json.RawMessage] `json:"objects"`
 }
 

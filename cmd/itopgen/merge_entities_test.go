@@ -186,7 +186,7 @@ func TestMergeEntitiesSource_IdempotentAndPreservesComments(t *testing.T) {
 
 import "github.com/LeRoiBabar/go-itop"
 
-//go:generate go run github.com/LeRoiBabar/go-itop/cmd/itopgen
+` + "//go:generate go run github.com/LeRoiBabar/go-itop/cmd/itopgen" + `
 
 // Server represents a server.
 type Server struct {
